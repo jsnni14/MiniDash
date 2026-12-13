@@ -338,7 +338,7 @@
       padding: 12px 0;
     }
 
-    /* Flight Tracker Card (Fixed iPad mini landscape fit) */
+    /* Flight Tracker Card */
     .flight-card {
       grid-column: 3;
       grid-row: 2;
@@ -440,7 +440,7 @@
       <div class="stock-pills" id="stockPills"></div>
       <div class="stock-hero">
         <div>
-          <span class="stock-symbol" id="stockSymbol">S&amp;P 500</span>
+          <span class="stock-symbol" id="stockSymbol">S&P 500</span>
           <span class="stock-change up" id="stockChange">+0.00%</span>
         </div>
         <div class="stock-price" id="stockPrice">--</div>
@@ -542,14 +542,29 @@
   <script>
     const API_URL = "YOUR_APPS_SCRIPT_WEB_APP_URL";
     const TICKERS = ["S&P 500", "DJI", "NVDA", "AMD", "META", "AMZN", "GOOGL", "AAPL", "RKLB", "NBIS", "SCHG", "SGOV"];
+    const NEWS_CATS = ["la", "tifton", "science"];
 
     let dashboardData = {};
     let selectedTicker = "S&P 500";
     let selectedWeatherIdx = 0;
+    let calDates = [];
     let selectedCalDate = new Date().toISOString().slice(0, 10);
     let selectedNewsCat = "la";
     let photoList = [];
     let photoIdx = 0;
+
+    // Pause timestamps so manual taps aren't immediately overridden by auto-rotation
+    let pauseUntil = {
+      stock: 0,
+      weather: 0,
+      calendar: 0,
+      news: 0,
+      flight: 0
+    };
+
+    function pauseRotation(section, ms = 30000) {
+      pauseUntil[section] = Date.now() + ms;
+    }
 
     // 5-Slot Flight Tracker State
     let activeIdx = 0;
@@ -563,11 +578,11 @@
 
     function escapeHtml(str) {
       return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """)
+        .replace(/'/g, "'");
     }
 
     function openArticle(url) {
@@ -594,11 +609,16 @@
     function renderStockPills() {
       const container = document.getElementById("stockPills");
       container.innerHTML = TICKERS.map(t => `
-        <button class="stock-pill ${t === selectedTicker ? "active" : ""}" onclick="selectTicker('${t}')">${escapeHtml(t)}</button>
+        <button class="stock-pill ${t === selectedTicker ? "active" : ""}" onclick="selectTicker('${t}', true)">${escapeHtml(t)}</button>
       `).join("");
+      const activeBtn = container.querySelector(".stock-pill.active");
+      if (activeBtn) {
+        activeBtn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      }
     }
 
-    function selectTicker(t) {
+    function selectTicker(t, manual = false) {
+      if (manual) pauseRotation("stock");
       selectedTicker = t;
       renderStockPills();
       renderStockDetail();
@@ -644,10 +664,13 @@
       ctx.stroke();
     }
 
-    /* Weather (Timezone-safe YYYY-MM-DD parsing) */
+    /* Weather */
     function renderWeather() {
       const days = dashboardData.weather || [];
       if (!days.length) return;
+      const count = Math.min(days.length, 5);
+      if (selectedWeatherIdx >= count) selectedWeatherIdx = 0;
+
       const active = days[selectedWeatherIdx] || days[0];
       document.getElementById("weatherTemp").textContent = `${Math.round(active.temp)}°`;
       document.getElementById("weatherDesc").textContent = active.condition || "Clear";
@@ -663,7 +686,7 @@
         const d = new Date(yr, mo - 1, dy);
         const dayName = idx === 0 ? "Today" : d.toLocaleDateString("en-US", { weekday: "short" });
         return `
-          <div class="weather-day ${idx === selectedWeatherIdx ? "active" : ""}" onclick="selectWeatherDay(${idx})">
+          <div class="weather-day ${idx === selectedWeatherIdx ? "active" : ""}" onclick="selectWeatherDay(${idx}, true)">
             <div style="color:var(--muted);margin-bottom:2px;">${dayName}</div>
             <div style="font-weight:700;">${Math.round(day.high)}°</div>
             <div style="color:var(--muted);font-size:10px;">${Math.round(day.low)}°</div>
@@ -672,7 +695,8 @@
       }).join("");
     }
 
-    function selectWeatherDay(idx) {
+    function selectWeatherDay(idx, manual = false) {
+      if (manual) pauseRotation("weather");
       selectedWeatherIdx = idx;
       renderWeather();
     }
@@ -684,18 +708,21 @@
       const base = new Date();
       document.getElementById("calMonthLabel").textContent = base.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
+      calDates = [];
       let html = "";
       for (let i = 0; i < 7; i++) {
         const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        calDates.push(iso);
         const wk = d.toLocaleDateString("en-US", { weekday: "short" });
         html += `
-          <button class="cal-day-btn ${iso === selectedCalDate ? "active" : ""}" onclick="selectCalDate('${iso}')">
+          <button class="cal-day-btn ${iso === selectedCalDate ? "active" : ""}" onclick="selectCalDate('${iso}', true)">
             <div style="font-size:10px;opacity:0.8;">${wk}</div>
             <div style="font-size:13px;font-weight:700;">${d.getDate()}</div>
           </button>
         `;
       }
+      if (!calDates.includes(selectedCalDate)) selectedCalDate = calDates[0];
       strip.innerHTML = html;
 
       const list = eventsByDate[selectedCalDate] || [];
@@ -712,12 +739,22 @@
       `).join("");
     }
 
-    function selectCalDate(iso) {
+    function selectCalDate(iso, manual = false) {
+      if (manual) pauseRotation("calendar");
       selectedCalDate = iso;
       renderCalendar();
     }
 
-    /* News (Fixed typo & safe URL encoding) */
+    /* News */
+    function setNewsCategory(cat, manual = false) {
+      if (manual) pauseRotation("news");
+      selectedNewsCat = cat;
+      document.querySelectorAll(".news-tab").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === cat);
+      });
+      renderNews();
+    }
+
     function renderNews() {
       const allNews = dashboardData.news || {};
       const items = allNews[selectedNewsCat] || [];
@@ -737,15 +774,10 @@
     }
 
     document.querySelectorAll(".news-tab").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".news-tab").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedNewsCat = btn.dataset.cat;
-        renderNews();
-      });
+      btn.addEventListener("click", () => setNewsCategory(btn.dataset.cat, true));
     });
 
-    /* Flight Tracker (Fixed activeIdx & direct Web Audio chime) */
+    /* Flight Tracker */
     function initFlightTracker() {
       renderSlotTabs();
       renderTracker(activeIdx);
@@ -754,13 +786,14 @@
     function renderSlotTabs() {
       const container = document.getElementById("flightSlots");
       container.innerHTML = flightSlots.map((slot, idx) => `
-        <button class="flight-slot-btn ${idx === activeIdx ? "active" : ""}" onclick="selectFlightSlot(${idx})">
+        <button class="flight-slot-btn ${idx === activeIdx ? "active" : ""}" onclick="selectFlightSlot(${idx}, true)">
           ${slot.flight ? escapeHtml(slot.flight) : `Slot ${idx + 1}`}
         </button>
       `).join("");
     }
 
-    function selectFlightSlot(idx) {
+    function selectFlightSlot(idx, manual = false) {
+      if (manual) pauseRotation("flight");
       activeIdx = idx;
       renderSlotTabs();
       renderTracker(activeIdx);
@@ -794,7 +827,6 @@
       const ctrlX = rect.width * 0.5;
       const ctrlY = rect.height * 0.14;
 
-      // Dashed full arc
       ctx.beginPath();
       ctx.setLineDash([4, 4]);
       ctx.moveTo(startX, baseY);
@@ -804,14 +836,12 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Endpoints
       ctx.fillStyle = "#38bdf8";
       ctx.beginPath();
       ctx.arc(startX, baseY, 4, 0, Math.PI * 2);
       ctx.arc(endX, baseY, 4, 0, Math.PI * 2);
       ctx.fill();
 
-      // Active plane marker
       const t = Math.max(0, Math.min(1, progress));
       const px = (1 - t) * (1 - t) * startX + 2 * (1 - t) * t * ctrlX + t * t * endX;
       const py = (1 - t) * (1 - t) * baseY + 2 * (1 - t) * t * ctrlY + t * t * baseY;
@@ -827,7 +857,7 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
-        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        const notes = [523.25, 659.25, 783.99, 1046.50];
         notes.forEach((freq, i) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -849,6 +879,7 @@
     async function trackFlight() {
       const code = document.getElementById("flightInput").value.trim().toUpperCase();
       if (!code) return;
+      pauseRotation("flight", 60000);
       document.getElementById("flightStatusBadge").textContent = "Loading...";
       try {
         const res = await fetch(`${API_URL}?action=flight&flight=${encodeURIComponent(code)}`);
@@ -876,6 +907,7 @@
     }
 
     document.getElementById("trackFlightBtn").addEventListener("click", trackFlight);
+    document.getElementById("flightInput").addEventListener("focus", () => pauseRotation("flight", 60000));
 
     /* Photos Rotation */
     function rotatePhoto() {
@@ -887,6 +919,53 @@
         img.style.opacity = "1";
         photoIdx++;
       }, 400);
+    }
+
+    /* Section Auto-Rotators */
+    function startSectionRotations() {
+      // 1. Stocks (every 12s)
+      setInterval(() => {
+        if (Date.now() < pauseUntil.stock) return;
+        const nextIdx = (TICKERS.indexOf(selectedTicker) + 1) % TICKERS.length;
+        selectTicker(TICKERS[nextIdx], false);
+      }, 12000);
+
+      // 2. Weather 5-day forecast (every 15s)
+      setInterval(() => {
+        if (Date.now() < pauseUntil.weather) return;
+        const days = dashboardData.weather || [];
+        const count = Math.min(days.length, 5);
+        if (count > 1) {
+          selectWeatherDay((selectedWeatherIdx + 1) % count, false);
+        }
+      }, 15000);
+
+      // 3. Calendar 7-day strip (every 18s)
+      setInterval(() => {
+        if (Date.now() < pauseUntil.calendar || !calDates.length) return;
+        const nextIdx = (calDates.indexOf(selectedCalDate) + 1) % calDates.length;
+        selectCalDate(calDates[nextIdx], false);
+      }, 18000);
+
+      // 4. News headlines tabs: LA/OC -> Tifton -> Science (every 20s)
+      setInterval(() => {
+        if (Date.now() < pauseUntil.news) return;
+        const nextIdx = (NEWS_CATS.indexOf(selectedNewsCat) + 1) % NEWS_CATS.length;
+        setNewsCategory(NEWS_CATS[nextIdx], false);
+      }, 20000);
+
+      // 5. Active Flight Tracker slots (every 14s, cycles only populated slots if any are active)
+      setInterval(() => {
+        if (Date.now() < pauseUntil.flight) return;
+        const populated = flightSlots
+          .map((s, i) => (s.flight ? i : -1))
+          .filter(i => i !== -1);
+        if (populated.length > 1) {
+          const curPos = populated.indexOf(activeIdx);
+          const nextSlot = populated[(curPos + 1) % populated.length];
+          selectFlightSlot(nextSlot, false);
+        }
+      }, 14000);
     }
 
     /* Data Fetch */
@@ -912,14 +991,17 @@
       }
     }
 
+    // Redraw canvases cleanly on iPad rotation/wake
+    window.addEventListener("resize", () => {
+      renderStockDetail();
+      renderTracker(activeIdx);
+    });
+
     // Boot
     updateClock();
     setInterval(updateClock, 1000);
     setInterval(rotatePhoto, 30000);
-    setInterval(() => {
-      const nextIdx = (TICKERS.indexOf(selectedTicker) + 1) % TICKERS.length;
-      selectTicker(TICKERS[nextIdx]);
-    }, 12000);
+    startSectionRotations();
 
     initFlightTracker();
     loadDashboard();
