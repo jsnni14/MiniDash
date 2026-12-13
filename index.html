@@ -1893,7 +1893,7 @@ function rCal(){
   function on(a, b){ var r = []; for (var j = 0; j < ev.length; j++) if (ev[j].s < b && ev[j].e > a) r.push(ev[j]); return r; }
 
   var tm0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime(), pill = '';
-  for (var u = 0; u < ev.length; u++) if (ev[u].a && ev[u].s >= tm0) { pill = '<span class="pill">In ' + Math.round((ev[u].s - tm0) / 86400000 + 1) + 'd \u00B7 ' + esc(ev[u].t) + '</span>'; break; }
+  for (var u = 0; u < ev.length; u++) if (ev[u].a && e[u].s >= tm0) { pill = '<span class="pill">In ' + Math.round((ev[u].s - tm0) / 86400000 + 1) + 'd \u00B7 ' + esc(ev[u].t) + '</span>'; break; }
 
   var h = '<div class="cal2"><div class="month"><div class="mt">' + MON[now.getMonth()] + ' ' + now.getFullYear() + pill + '</div><div class="wk hd">';
   for (var i = 0; i < 7; i++) h += '<div>' + DAYS[(g.getDay() + i) % 7].slice(0, 3).toUpperCase() + '</div>';
