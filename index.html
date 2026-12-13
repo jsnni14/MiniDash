@@ -215,8 +215,8 @@ html,body{height:100%;background:#101722;color:#f2ede4;font-family:-apple-system
 .fl-sstat.air{color:#38bdf8}
 .fl-sempty-t{font-size:13px;font-weight:600;color:#64748b}
 .fl-sempty-s{font-size:11px;color:#475569;margin-top:3px}
-.fl-hero-empty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;color:#9aa8bd;font-size:18px;line-height:1.5}
-
+.fl-hero-empty{flex:1;display:block;padding-top:130px;text-align:center;color:#9aa8bd;font-size:18px;line-height:1.5}
+  
 /* ==================== CALENDAR ==================== */
 .cal2{display:flex;height:100%}
 .month{flex:1;display:flex;flex-direction:column;min-width:0;margin-right:14px}
@@ -624,7 +624,7 @@ function loadWeatherNwsBrowser(prevErr){
 
 function loadAirQualityDirect(q){
   var aqUrl = 'https://air-quality-api.open-meteo.com/v1/air-quality?' + q +
-    '¤t=us_aqi,pm2_5&hourly=us_aqi&timezone=auto&forecast_days=5';
+    '&current=us_aqi,pm2_5&hourly=us_aqi&timezone=auto&forecast_days=5';
   getJson(aqUrl, null, function(aqErr, aq){
     if (aqErr || !aq || !aq.current || !D.weather) return;
     D.weather.aqi = aq.current.us_aqi;
@@ -650,7 +650,7 @@ function loadAirQualityDirect(q){
 function loadWeatherDirect(){
   var q = 'latitude=' + CFG.LAT + '&longitude=' + CFG.LON;
   var fUrl = 'https://api.open-meteo.com/v1/forecast?' + q +
-    '¤t=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,precipitation' +
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,precipitation' +
     '&hourly=temperature_2m,weather_code,precipitation_probability,relative_humidity_2m,wind_speed_10m,uv_index' +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max' +
     '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=5';
@@ -705,7 +705,7 @@ function loadWeatherDirect(){
   function fetchCity(idx){
     var c = list[idx];
     var cUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon +
-      '¤t=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code' +
+      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code' +
       '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
       '&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=1';
     getJson(cUrl, null, function(err, j){
@@ -1598,7 +1598,10 @@ function addOrUpdateFlight(iataIn, dateIn, replaceIdx, forceFresh, silentBg){
     var norm = normalizeFlight(res);
     if (!norm) {
       if (!silentBg) {
-        flState.err = (res && res.error) ? res.error : 'Unable to fetch flight data';
+        flState.err = (res && res.error) ? res.error
+  : (res && typeof res === 'object'
+      ? 'Unexpected reply (keys: ' + Object.keys(res).slice(0, 4).join(', ') + ')'
+      : 'Unable to fetch flight data');
       }
     } else {
       if (!silentBg) flState.err = '';
@@ -1639,8 +1642,10 @@ function pollTrackedFlights(){
     var item = normalizeFlight(flState.list[i]);
     if (!item) continue;
     var st = String(item.status || '').toLowerCase();
-    if (st === 'active' || st === 'scheduled' || st === 'unknown') {
-      addOrUpdateFlight(item.iata, item.date, i, true, true);
+    var depMs = parseIsoMs(item.dep.est || item.dep.sched || '');
+    var soon = isNaN(depMs) || (depMs - Date.now()) < 3 * 3600000;
+    if (st === 'active' || ((st === 'scheduled' || st === 'unknown') && soon)) {
+      addOrUpdateFlight(item.iata, item.date, i, false, true);
     }
   }
 }
