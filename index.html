@@ -358,7 +358,9 @@ var flState = {
   landNotice: '',  // banner message when a flight lands
   count: CFG.FLIGHT_ROTATE,
   loading: false,
-  err: ''
+  err: '',
+  draftIata: '',
+  draftDate: ''
 };
 var audioCtx = null;
 
@@ -387,7 +389,6 @@ function playLandingChime(){
     unlockAudio();
     if (!audioCtx) return;
     var now = audioCtx.currentTime;
-    // Pleasant airline-style 4-note ascending chime (C5, E5, G5, C6)
     var notes = [523.25, 659.25, 783.99, 1046.50];
     var step = 0.22;
     for (var i = 0; i < notes.length; i++) {
@@ -1564,6 +1565,8 @@ function addOrUpdateFlight(iataIn, dateIn, replaceIdx, forceFresh, silentBg){
   if (!silentBg) {
     flState.loading = true;
     flState.err = '';
+    flState.draftIata = '';
+    flState.draftDate = '';
     paused = Date.now() + 120000;
     rFlights();
   }
@@ -1667,6 +1670,15 @@ function rFlights(){
   var el = $('flights');
   if (!el) return;
 
+  // Do not destroy form DOM while user is typing into flight # or date inputs
+  var activeEl = document.activeElement;
+  if (activeEl && (activeEl.id === 'fl-iata' || activeEl.id === 'fl-date')) {
+    return;
+  }
+  var curIataEl = $('fl-iata'), curDateEl = $('fl-date');
+  if (curIataEl) flState.draftIata = curIataEl.value;
+  if (curDateEl) flState.draftDate = curDateEl.value;
+
   var list = flState.list || [];
   if (flState.sel >= list.length) flState.sel = Math.max(0, list.length - 1);
   var rawF = list.length ? list[flState.sel] : null;
@@ -1746,14 +1758,14 @@ function rFlights(){
   var full = list.length >= 5;
   h += '<div class="fl-bar">' +
     '<form class="fl-form" id="fl-form">' +
-      '<input class="fl-in" id="fl-iata" type="text" placeholder="Flight # (UA1422)" autocomplete="off" autocorrect="off" autocapitalize="characters">' +
-      '<input class="fl-dt" id="fl-date" type="date">' +
+      '<input class="fl-in" id="fl-iata" type="text" value="' + escAttr(flState.draftIata) + '" placeholder="Flight # (UA1422)" autocomplete="off" autocorrect="off" autocapitalize="characters">' +
+      '<input class="fl-dt" id="fl-date" type="date" value="' + escAttr(flState.draftDate) + '">' +
       '<button class="fl-btn" type="submit"' + (flState.loading ? ' disabled' : '') + '>' +
-        (flState.loading ? 'Adding...' : (full ? 'Update Flight' : '+ Add Flight (' + list.length + '/5)')) +
+        (flState.loading ? 'Adding...' : (full ? '5/5 Slots (Update)' : '+ Add Flight (' + list.length + '/5)')) +
       '</button>' +
     '</form>' +
     '<div class="fl-hint' + (flState.err ? ' err' : '') + '">' +
-      (flState.err ? esc(flState.err) : 'Tap any flight below to view live map & landing time') +
+      (flState.err ? esc(flState.err) : (full ? '5/5 full \u2014 remove (\u00D7) a slot or enter existing flight #' : 'Tap any flight below to view live map & landing time')) +
     '</div>' +
   '</div>';
 
@@ -1795,7 +1807,7 @@ function rFlights(){
 
 function bindFlightEvents(){
   var box = $('fl-box');
-  if (box) box.onclick = function(e){ e.stopPropagation(); unlockAudio(); paused = Date.now() + 120000; };
+  if (box) box.onclick = function(e){ e.stopPropagation(); paused = Date.now() + 120000; };
 
   var bClose = $('fl-bclose');
   if (bClose) {
@@ -1804,6 +1816,16 @@ function bindFlightEvents(){
       flState.landNotice = '';
       rFlights();
     };
+  }
+
+  var inpEl = $('fl-iata'), dtEl = $('fl-date');
+  if (inpEl) {
+    inpEl.oninput = function(){ flState.draftIata = this.value; paused = Date.now() + 120000; };
+    inpEl.onfocus = function(){ paused = Date.now() + 120000; };
+  }
+  if (dtEl) {
+    dtEl.onchange = function(){ flState.draftDate = this.value; paused = Date.now() + 120000; };
+    dtEl.onfocus = function(){ paused = Date.now() + 120000; };
   }
 
   var form = $('fl-form');
@@ -1816,6 +1838,7 @@ function bindFlightEvents(){
       var val = inp ? inp.value : '';
       var dVal = dt ? dt.value : '';
       if (inp) try { inp.blur(); } catch (err) {}
+      if (dt) try { dt.blur(); } catch (err) {}
       addOrUpdateFlight(val, dVal, -1, false, false);
     };
   }
@@ -1893,7 +1916,7 @@ function rCal(){
   function on(a, b){ var r = []; for (var j = 0; j < ev.length; j++) if (ev[j].s < b && ev[j].e > a) r.push(ev[j]); return r; }
 
   var tm0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime(), pill = '';
-  for (var u = 0; u < ev.length; u++) if (ev[u].a && e[u].s >= tm0) { pill = '<span class="pill">In ' + Math.round((ev[u].s - tm0) / 86400000 + 1) + 'd \u00B7 ' + esc(ev[u].t) + '</span>'; break; }
+  for (var u = 0; u < ev.length; u++) if (ev[u].a && ev[u].s >= tm0) { pill = '<span class="pill">In ' + Math.round((ev[u].s - tm0) / 86400000 + 1) + 'd \u00B7 ' + esc(ev[u].t) + '</span>'; break; }
 
   var h = '<div class="cal2"><div class="month"><div class="mt">' + MON[now.getMonth()] + ' ' + now.getFullYear() + pill + '</div><div class="wk hd">';
   for (var i = 0; i < 7; i++) h += '<div>' + DAYS[(g.getDay() + i) % 7].slice(0, 3).toUpperCase() + '</div>';
