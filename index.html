@@ -1,0 +1,2249 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Dashboard</title>
+<style>
+/* Safari 9 safe: no grid, no flex gap, no CSS variables, no ES6 */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#101722;color:#f2ede4;font-family:-apple-system,"Helvetica Neue",Helvetica,sans-serif;overflow:hidden}
+#top{height:68px;padding:8px 32px 4px;display:flex;align-items:center;justify-content:space-between}
+#clock{font-size:48px;font-weight:200;color:#e8b04a;letter-spacing:1px}
+#clock small{font-size:19px;margin-left:6px;color:#9aa8bd}
+#date{font-size:20px;color:#9aa8bd;margin-left:18px}
+#wloc{display:none;font-size:13px;font-weight:700;letter-spacing:1.5px;color:#cbd5e1;margin-left:20px;text-transform:uppercase}
+#wloc i{display:inline-block;width:8px;height:8px;border-radius:4px;background:#5fd0a0;margin-right:7px;vertical-align:middle}
+#st{font-size:14px;color:#8b9bb0;margin-right:16px;cursor:pointer}
+.slide{position:absolute;top:68px;left:0;right:0;bottom:0;padding:0 96px 18px 28px;opacity:0;visibility:hidden;transition:opacity .6s}
+.slide.on{opacity:1;visibility:visible}
+.row{display:flex}
+
+/* ==================== PASSWORD OVERLAY ==================== */
+#auth{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(9,16,29,.94);z-index:99;padding-top:110px;text-align:center}
+#auth.on{display:block}
+.auth-box{display:inline-block;width:340px;background:#18222f;border:1px solid #2b3a52;border-radius:14px;padding:24px;text-align:center}
+.auth-box h3{font-size:22px;font-weight:400;color:#f2ede4;margin-bottom:6px}
+.auth-box p{font-size:14px;color:#9aa8bd;margin-bottom:16px}
+.auth-box p.err{color:#ef7b6e}
+.auth-box input{width:100%;font-size:20px;padding:10px 12px;border-radius:8px;border:1px solid #364a66;background:#101722;color:#f2ede4;text-align:center;margin-bottom:12px;-webkit-appearance:none}
+.auth-box button{width:100%;font-size:17px;font-weight:600;padding:11px;border:0;border-radius:8px;background:#e8b04a;color:#101722;font-family:inherit;cursor:pointer}
+
+/* ==================== WEATHER ==================== */
+.w-hero{display:flex;align-items:center;justify-content:space-between;height:112px;margin-bottom:8px;padding:0 4px}
+.w-hl{flex:1}
+.w-daytag{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#38bdf8;margin-bottom:4px}
+.w-subdesc{font-size:20px;color:#f2ede4;font-weight:400}
+.w-subfacts{font-size:15px;color:#cbd5e1;margin-top:4px}
+.w-orb{width:68px;height:68px;border-radius:34px;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.92),rgba(203,213,225,.28) 65%,rgba(255,255,255,0) 72%);box-shadow:0 0 36px rgba(148,197,255,.35);margin:0 24px;flex-shrink:0}
+.w-hr{display:flex;align-items:center;text-align:right}
+.w-bigico{font-size:58px;margin-right:14px;line-height:1}
+.w-bigtemp{font-size:88px;font-weight:200;line-height:.95;color:#ffffff}
+.w-biglbl{font-size:13px;color:#cbd5e1;margin-top:3px}
+
+.w-hrs{display:flex;margin-bottom:10px}
+.whr{flex:1;text-align:center;background:rgba(15,23,36,.46);border:1px solid rgba(255,255,255,.07);border-radius:8px;margin-right:7px;padding:7px 2px}
+.whr:last-child{margin-right:0}
+.whr b{display:block;font-weight:500;font-size:13px;color:#cbd5e1}
+.whr span{display:block;font-size:23px;margin:3px 0 1px}
+.whr small{display:block;font-size:11px;color:#38bdf8;height:14px;font-weight:600}
+.whr em{font-style:normal;font-size:17px;font-weight:500;color:#f8fafc}
+
+.w-mid{display:flex;margin-bottom:10px;height:212px}
+.w-box{background:rgba(15,23,36,.58);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:13px 16px;display:flex;flex-direction:column;justify-content:space-between}
+.w-5d{flex:1.15;margin-right:10px}
+.w-cond{flex:1}
+.w-bhd{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#9aa8bd;margin-bottom:8px}
+.w-reset{background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.4);color:#38bdf8;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;text-transform:none;letter-spacing:0;font-family:inherit;cursor:pointer}
+
+.w-days{display:flex;flex:1}
+.wday{flex:1;text-align:center;border-radius:9px;padding:8px 4px;margin-right:6px;background:rgba(255,255,255,.03);border:1px solid transparent;display:flex;flex-direction:column;justify-content:space-between;align-items:center;cursor:pointer}
+.wday:last-child{margin-right:0}
+.wday.sel{background:rgba(56,189,248,.16);border-color:#38bdf8;box-shadow:inset 0 0 0 1px rgba(56,189,248,.3)}
+.wday-n{font-size:15px;font-weight:600;color:#f2ede4}
+.wday-i{font-size:28px;line-height:1}
+.wday-p{font-size:12px;font-weight:600;color:#38bdf8;height:15px}
+.wday-p.z{color:#64748b;font-weight:400}
+.wday-bar{width:82%;height:4px;background:rgba(255,255,255,.12);border-radius:2px;position:relative;overflow:hidden}
+.wday-fill{position:absolute;top:0;bottom:0;border-radius:2px;background:linear-gradient(90deg,#38bdf8,#fbbf24)}
+.wday-t{font-size:15px;font-weight:600;color:#f8fafc}
+.wday-t i{font-style:normal;color:#9aa8bd;font-weight:400;margin-left:3px}
+
+.ac-top{display:flex;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.09)}
+.ac-col{flex:1}
+.ac-col:first-child{padding-right:10px;border-right:1px solid rgba(255,255,255,.07)}
+.ac-col:last-child{padding-left:12px}
+.ac-lbl{font-size:12px;color:#9aa8bd;margin-bottom:4px}
+.ac-val{font-size:21px;font-weight:600;color:#f8fafc;display:flex;align-items:center}
+.ac-dot{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:7px;flex-shrink:0}
+.ac-sub{font-size:12px;color:#9aa8bd;margin-top:2px}
+.ac-bot{display:flex;padding-top:10px}
+.ac-mini{flex:1}
+.ac-mini b{display:block;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:#8b9bb0;font-weight:700;margin-bottom:3px}
+.ac-mini span{font-size:16px;font-weight:600;color:#f2ede4}
+
+.w-cities{display:flex;height:142px}
+.wcty{flex:1;background:rgba(15,23,36,.62);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:11px 13px;margin-right:9px;display:flex;flex-direction:column;justify-content:space-between}
+.wcty:last-child{margin-right:0}
+.wc-top{display:flex;justify-content:space-between;align-items:center}
+.wc-name{font-size:15px;font-weight:600;color:#f8fafc}
+.wc-off{font-size:10.5px;font-weight:700;background:rgba(251,191,36,.18);color:#fbbf24;padding:2px 6px;border-radius:5px}
+.wc-mid{display:flex;justify-content:space-between;align-items:center}
+.wc-time{font-size:22px;font-weight:300;color:#f8fafc;line-height:1.1}
+.wc-time small{font-size:11px;color:#cbd5e1;margin-left:2px}
+.wc-dt{font-size:11px;color:#9aa8bd;margin-top:2px}
+.wc-tr{text-align:right}
+.wc-temp{font-size:23px;font-weight:400;color:#f8fafc;line-height:1.1}
+.wc-hl{font-size:11px;color:#9aa8bd;margin-top:2px}
+.wc-bot{display:flex;padding-top:7px;border-top:1px solid rgba(255,255,255,.08)}
+.wc-st{flex:1}
+.wc-st b{display:block;font-size:9.5px;letter-spacing:.7px;color:#7f8da3;font-weight:700}
+.wc-st span{font-size:12px;font-weight:600;color:#e2e8f0}
+
+/* ==================== STOCKS (6x2 = 12 CARDS) ==================== */
+.shero{background:#151f2c;border:1px solid #263549;border-radius:10px;padding:12px 18px 10px;height:368px;margin-bottom:12px;display:flex;flex-direction:column}
+.sh-top{display:flex;justify-content:space-between;align-items:flex-start}
+.sh-meta{display:flex;align-items:center;font-size:11px;letter-spacing:1px;color:#8b9bb0;margin-bottom:4px}
+.sh-dot{display:inline-block;width:7px;height:7px;border-radius:4px;background:#7f8da3;margin-right:7px}
+.sh-dot.open{background:#5fd0a0}
+.sh-ex{background:#243349;color:#cfd6e2;padding:2px 6px;border-radius:4px;margin-left:8px;font-size:10px}
+.sh-title{display:flex;align-items:center}
+.sh-badge{width:28px;height:28px;border-radius:7px;background:#243349;color:#e8b04a;font-weight:700;font-size:15px;line-height:28px;text-align:center;margin-right:10px}
+.sh-sym{font-size:30px;font-weight:600;line-height:1;color:#f2ede4}
+.sh-name{font-size:14px;color:#9aa8bd;margin-top:3px}
+.sh-ctrl{display:flex;align-items:center;background:#101722;border:1px solid #263549;border-radius:18px;padding:3px 6px}
+.sh-btn{background:transparent;border:0;color:#9aa8bd;font-size:12px;font-weight:600;padding:4px 9px;border-radius:12px;font-family:inherit;cursor:pointer}
+.sh-btn.on{background:rgba(95,208,160,.16);color:#5fd0a0}
+.sh-r{text-align:right}
+.sh-price{font-size:34px;font-weight:300;line-height:1;color:#f2ede4}
+.sh-chg{font-size:15px;font-weight:600;margin-top:5px}
+.sh-rng{display:inline-block;background:#243349;color:#9aa8bd;font-size:11px;padding:1px 6px;border-radius:4px;margin-left:6px}
+.sh-hl{font-size:12px;color:#8b9bb0;margin-top:4px}
+.sh-tfs{display:flex;margin-top:8px}
+.tf-btn{background:transparent;border:0;color:#8b9bb0;font-size:12px;font-weight:600;padding:4px 9px;border-radius:6px;margin-right:4px;font-family:inherit;cursor:pointer}
+.tf-btn.on{background:#243349;color:#f2ede4}
+.sh-chart{flex:1;display:flex;flex-direction:column;margin-top:6px;min-height:0}
+.sh-chart svg{width:100%;flex:1;min-height:0}
+.sh-axis{display:flex;justify-content:space-between;font-size:11px;color:#7f8da3;padding-top:4px}
+
+.scards{display:flex;flex-wrap:wrap;margin-right:-8px}
+.scard{width:15.8%;margin:0 8px 8px 0;padding:7px 9px;background:#18222f;border-radius:8px;height:86px;border:1px solid #243349;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.scard.sel{background:#213044;border-color:#5fd0a0;box-shadow:inset 0 0 0 1px #5fd0a0}
+.sc-top{display:flex;justify-content:space-between;align-items:flex-start}
+.sc-sym{font-size:13.5px;font-weight:600;color:#f2ede4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:76px}
+.sc-sub{font-size:10.5px;color:#8b9bb0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:78px}
+.sc-pct{font-size:10.5px;font-weight:600;padding:2px 4px;border-radius:4px}
+.sc-pct.up{background:rgba(95,208,160,.16);color:#5fd0a0}
+.sc-pct.dn{background:rgba(239,123,110,.16);color:#ef7b6e}
+.sc-bot{display:flex;justify-content:space-between;align-items:flex-end}
+.sc-p{font-size:14.5px;font-weight:500;color:#f2ede4}
+.sc-bot svg{width:50px;height:20px}
+.up{color:#5fd0a0}.dn{color:#ef7b6e}
+
+/* ==================== FLIGHT TRACKER (TOP MAP + 5 SELECTABLE SLOTS + LANDING CHIME) ==================== */
+.fl-wrap{display:flex;flex-direction:column;height:100%}
+.fl-hero{height:352px;background:#151f2c;border:1px solid #263549;border-radius:10px;padding:12px 16px;margin-bottom:10px;display:flex;flex-direction:column;justify-content:space-between}
+.fl-htop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.fl-hleft{display:flex;align-items:center;min-width:0}
+.fl-hnum{font-size:26px;font-weight:600;color:#f2ede4;line-height:1}
+.fl-hal{font-size:13px;color:#9aa8bd;margin-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-hbadge{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:12px;margin-left:12px;flex-shrink:0}
+.fl-hbadge.ok{background:rgba(95,208,160,.18);color:#5fd0a0;border:1px solid rgba(95,208,160,.4)}
+.fl-hbadge.warn{background:rgba(251,191,36,.18);color:#fbbf24;border:1px solid rgba(251,191,36,.4)}
+.fl-hbadge.bad{background:rgba(239,123,110,.18);color:#ef7b6e;border:1px solid rgba(239,123,110,.4)}
+.fl-hbadge.air{background:rgba(56,189,248,.18);color:#38bdf8;border:1px solid rgba(56,189,248,.4)}
+
+.fl-hctrl{display:flex;align-items:center;flex-shrink:0}
+.fl-pillbtn{background:#101722;border:1px solid #263549;color:#9aa8bd;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:14px;font-family:inherit;cursor:pointer;margin-left:6px}
+.fl-pillbtn.on{background:rgba(95,208,160,.16);color:#5fd0a0;border-color:rgba(95,208,160,.4)}
+
+.fl-banner{background:rgba(95,208,160,.18);border:1px solid #5fd0a0;color:#f2ede4;border-radius:8px;padding:6px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:13.5px}
+.fl-banner b{color:#5fd0a0}
+.fl-banner button{background:transparent;border:0;color:#9aa8bd;font-size:16px;font-weight:700;cursor:pointer;padding:0 4px}
+
+.fl-hbody{display:flex;flex:1;min-height:0}
+.fl-mapbox{flex:1.45;background:#0d141f;border:1px solid #243349;border-radius:9px;margin-right:12px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.fl-mapbox svg{width:100%;height:100%;display:block}
+.fl-mapov{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;font-size:11px;color:#9aa8bd;background:rgba(13,20,31,.82);padding:4px 9px;border-radius:6px;border:1px solid rgba(255,255,255,.07)}
+.fl-mapov b{color:#38bdf8;font-weight:600}
+
+.fl-det{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.fl-leg{background:#18222f;border:1px solid #243349;border-radius:8px;padding:8px 12px}
+.fl-leg:first-child{margin-bottom:7px}
+.fl-ltop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.fl-liata{font-size:20px;font-weight:600;color:#ffffff}
+.fl-liata small{font-size:11.5px;font-weight:400;color:#8b9bb0;margin-left:6px}
+.fl-ltime{font-size:19px;font-weight:600;color:#f8fafc;text-align:right}
+.fl-ltime small{display:block;font-size:10.5px;font-weight:400;color:#9aa8bd}
+.fl-landtag{font-size:11.5px;font-weight:600;color:#5fd0a0;margin-bottom:5px}
+.fl-landtag.est{color:#38bdf8}
+.fl-lboxes{display:flex}
+.fl-lbox{flex:1;background:#101722;border:1px solid #263549;border-radius:6px;padding:4px 6px;margin-right:6px;text-align:center}
+.fl-lbox:last-child{margin-right:0}
+.fl-lbox b{display:block;font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:#7f8da3}
+.fl-lbox span{font-size:13.5px;font-weight:600;color:#e8b04a}
+
+.fl-bar{display:flex;align-items:center;justify-content:space-between;background:#151f2c;border:1px solid #263549;border-radius:9px;padding:7px 12px;margin-bottom:10px}
+.fl-form{display:flex;align-items:center}
+.fl-in{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:1px;padding:6px 10px;border-radius:7px;border:1px solid #364a66;background:#101722;color:#f2ede4;width:140px;margin-right:8px;font-family:inherit;-webkit-appearance:none}
+.fl-dt{font-size:14px;padding:6px 8px;border-radius:7px;border:1px solid #364a66;background:#101722;color:#f2ede4;width:142px;margin-right:8px;font-family:inherit;-webkit-appearance:none}
+.fl-btn{font-size:13.5px;font-weight:600;padding:7px 14px;border:0;border-radius:7px;background:#e8b04a;color:#101722;font-family:inherit;cursor:pointer;margin-right:8px}
+.fl-btn:disabled{opacity:.45;cursor:default}
+.fl-hint{font-size:12px;color:#8b9bb0}
+.fl-hint.err{color:#ef7b6e}
+
+.fl-slots{display:flex;height:130px}
+.fl-slot{flex:1;min-width:0;background:#18222f;border:1px solid #243349;border-radius:9px;padding:8px 10px;margin-right:8px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;position:relative}
+.fl-slot:last-child{margin-right:0}
+.fl-slot.sel{background:#213044;border-color:#38bdf8;box-shadow:inset 0 0 0 1px #38bdf8}
+.fl-slot.empty-slot{border-style:dashed;border-color:#2b3a52;background:rgba(24,34,47,.45);justify-content:center;align-items:center;text-align:center;cursor:default}
+.fl-stop{display:flex;justify-content:space-between;align-items:center}
+.fl-snum{font-size:15.5px;font-weight:700;color:#f2ede4}
+.fl-sacts{display:flex;align-items:center}
+.fl-sact{background:#101722;border:1px solid #2b3a52;color:#9aa8bd;font-size:11px;width:22px;height:22px;line-height:20px;text-align:center;border-radius:5px;margin-left:4px;font-family:inherit;cursor:pointer;padding:0}
+.fl-sact.del:hover,.fl-sact.del:active{color:#ef7b6e;border-color:#ef7b6e}
+.fl-sroute{font-size:14.5px;font-weight:600;color:#38bdf8;letter-spacing:.5px}
+.fl-stimes{font-size:11px;color:#cbd5e1}
+.fl-sland{font-size:10.5px;color:#9aa8bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-sland.done{color:#5fd0a0;font-weight:600}
+.fl-sstat{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
+.fl-sstat.ok{color:#5fd0a0}
+.fl-sstat.warn{color:#fbbf24}
+.fl-sstat.bad{color:#ef7b6e}
+.fl-sstat.air{color:#38bdf8}
+.fl-sempty-t{font-size:13px;font-weight:600;color:#64748b}
+.fl-sempty-s{font-size:11px;color:#475569;margin-top:3px}
+.fl-hero-empty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;color:#9aa8bd;font-size:18px;line-height:1.5}
+
+/* ==================== CALENDAR ==================== */
+.cal2{display:flex;height:100%}
+.month{flex:1;display:flex;flex-direction:column;min-width:0;margin-right:14px}
+.mt{font-size:30px;font-weight:300;height:42px}
+.wk{display:flex;flex:1;margin-bottom:4px}
+.wk.hd{flex:none;height:22px;margin-bottom:2px}
+.hd div{flex:1;text-align:center;font-size:13px;letter-spacing:2px;color:#7f8da3}
+.cell{flex:1;min-width:0;margin-right:4px;background:#18222f;border-radius:6px;padding:4px 5px;overflow:hidden;cursor:pointer}
+.cell:last-child{margin-right:0}
+.cell.dim{opacity:.4}
+.cell.today{background:#213044;box-shadow:inset 0 0 0 2px #e8b04a}
+.cell.sel{background:#283b54;box-shadow:inset 0 0 0 2px #38bdf8;opacity:1}
+.cell.today.sel{box-shadow:inset 0 0 0 2px #38bdf8}
+.dn{display:block;font-size:16px;color:#cfd6e2;margin-bottom:2px}
+.today .dn{color:#e8b04a;font-weight:600}
+.sel .dn{color:#38bdf8;font-weight:600}
+.chip{font-size:11.5px;line-height:15px;margin-bottom:2px;padding:0 4px;border-left:3px solid #e8b04a;background:#243349;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side{width:295px;background:#18222f;border-radius:8px;padding:16px 18px;display:flex;flex-direction:column}
+.sd-row{display:flex;justify-content:space-between;align-items:center}
+.sd{font-size:14px;letter-spacing:2px;color:#38bdf8;font-weight:600}
+.sd-today{background:#243349;border:1px solid #364a66;color:#f2ede4;font-size:12px;padding:3px 9px;border-radius:12px;font-family:inherit;cursor:pointer}
+.sdate{font-size:30px;font-weight:300;margin:2px 0}
+.scnt{font-size:15px;color:#9aa8bd;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #2b3a52}
+.evs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.te{border-left:4px solid #e8b04a;background:#243349;border-radius:6px;padding:8px 11px;margin-bottom:8px;font-size:17px}
+.te small{display:block;font-size:12.5px;color:#9aa8bd;margin-bottom:2px}
+.lg{padding-top:6px;border-top:1px solid #2b3a52}
+.lg div{font-size:14px;color:#cfd6e2;margin-top:5px}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:8px}
+.more{font-size:14px;color:#7f8da3}
+.cell .more{font-size:11.5px}
+
+/* ==================== NEWS ==================== */
+.nhd{display:flex;justify-content:space-between;align-items:baseline;height:36px;margin-bottom:10px}
+.nhd h2{font-size:28px;font-weight:400;color:#f2ede4}
+.nhd span{font-size:15px;color:#8b9bb0;margin-left:12px}
+.nhd small{font-size:13px;color:#7f8da3}
+.ncols{display:flex;height:calc(100% - 46px);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.ncol{width:255px;min-width:255px;flex-shrink:0;background:#18222f;border:1px solid #243349;border-radius:10px;margin-right:12px;display:flex;flex-direction:column;overflow:hidden}
+.ncol:last-child{margin-right:0}
+.ncol-bar{height:3px;width:100%;flex-shrink:0}
+.ncol-top{display:flex;align-items:center;padding:11px 14px 9px;flex-shrink:0}
+.ncol-ico{width:20px;height:20px;border-radius:5px;color:#101722;font-size:11px;font-weight:700;line-height:20px;text-align:center;margin-right:8px;flex-shrink:0}
+.ncol-name{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#cfd6e2}
+.ncol-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 12px}
+.nitem{display:block;text-decoration:none;color:inherit;padding:9px 0;border-bottom:1px solid #243349}
+.nitem:last-child{border-bottom:0}
+.nitem:active{opacity:.65}
+.nitem-t{font-size:15px;line-height:1.32;color:#f2ede4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nitem-m{font-size:12px;color:#7f8da3;margin-top:4px}
+.nitem-m b{font-weight:400;color:#38bdf8;margin-left:4px}
+
+/* ==================== RAIL, NIGHT, SKY, PHOTOS ==================== */
+#rail{position:fixed;right:12px;top:50%;margin-top:-228px;z-index:5}
+#rail button{display:block;width:68px;height:68px;margin-bottom:10px;border:0;border-radius:34px;background:rgba(36,51,73,.85);color:#9aa8bd;font-size:12px;font-family:inherit}
+#rail button.on{background:#e8b04a;color:#101722}
+#night{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#000;z-index:9;text-align:center;color:#8a93a3}
+#nw{padding-top:40px}
+#nd{font-size:30px;line-height:1.4;margin-top:14px}
+#nx{font-size:22px;color:#e8b04a;margin-top:10px}
+.ph{flex:1;background:center center no-repeat;background-size:cover;margin-right:3px}
+.ph:last-child{margin-right:0}
+.pill{float:right;font-size:16px;font-weight:400;color:#e8b04a;background:#243349;border-radius:16px;padding:5px 13px;margin-top:4px}
+.nw{color:#e8b04a;font-size:12px;letter-spacing:1px}
+body.dawn{background:linear-gradient(#24344d,#6e5868)}
+body.day{background:linear-gradient(#1b436e,#3b6b94)}
+body.dusk{background:linear-gradient(#241f42,#5c3a4d)}
+body.night{background:linear-gradient(#09101d,#16243b)}
+#photo{display:flex;padding:0;background:#000 center center no-repeat;background-size:cover}
+.empty{padding:120px 60px;font-size:24px;color:#9aa8bd;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="row" style="align-items:baseline">
+    <div id="clock">Dashboard</div>
+    <div id="date"></div>
+    <div id="wloc"><i></i><span id="wloc-txt"></span></div>
+  </div>
+  <div id="st">Loading...</div>
+</div>
+<div class="slide" id="weather"></div>
+<div class="slide" id="stocks"></div>
+<div class="slide" id="flights"></div>
+<div class="slide" id="news"></div>
+<div class="slide" id="cal"></div>
+<div class="slide" id="photo"></div>
+<div id="rail"></div>
+<div id="night"><div id="nw"><div id="dial"></div><div id="nd"></div><div id="nx"></div></div></div>
+
+<div id="auth">
+  <form class="auth-box" id="auth-form">
+    <h3>Dashboard Password</h3>
+    <p id="auth-msg">Enter the password set in Code.gs</p>
+    <input id="auth-in" type="password" placeholder="Password" autocomplete="off" autocorrect="off" autocapitalize="off">
+    <button type="submit">Unlock</button>
+  </form>
+</div>
+
+<script>
+window.onerror = function(msg, url, line){
+  var el = document.getElementById('st');
+  if (el) { el.style.color = '#ef7b6e'; el.textContent = 'JS Err L' + line + ': ' + msg; }
+};
+</script>
+
+<script>
+var CFG = {
+  // Your Apps Script Web App /exec URL:
+  URL: 'https://script.google.com/macros/s/AKfycbziSY2HSNbXY4ZeI4cE52g12vQui-1b6wHAOsBIVuh5jPpULce-ObfriGnb0PeZOYOv/exec',
+  KEY: '',
+  CITY: 'Los Angeles',
+  LAT: 34.05,
+  LON: -118.45,
+  WORLD_CITIES: [
+    { n: 'New York', lat: 40.71, lon: -74.01, o: -18000 },
+    { n: 'Tifton', lat: 31.45, lon: -83.51, o: -18000 },
+    { n: 'Tokyo', lat: 35.68, lon: 139.69, o: 32400 },
+    { n: 'Sydney', lat: -33.87, lon: 151.21, o: 39600 }
+  ],
+  ROTATE: 20,
+  STOCK_ROTATE: 8,
+  FLIGHT_ROTATE: 8,
+  FLIGHT_POLL_MIN: 5,
+  REFRESH: 10
+};
+var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var D = null, pi = -1, timer = null, lastLoad = 0;
+var wDay = 0;
+var sIdx = 0, sAuto = true, sCount = CFG.STOCK_ROTATE, sRange = '1D', sCache = {};
+var selDay = '';
+var flState = {
+  list: [],        // up to 5 tracked flight objects
+  sel: 0,          // active selected index in list
+  auto: true,      // auto-cycle across saved flights when slide is open
+  chime: true,     // play chime when a flight lands
+  chimed: {},      // map of "IATA_DATE" already chimed so it doesn't repeat
+  landNotice: '',  // banner message when a flight lands
+  count: CFG.FLIGHT_ROTATE,
+  loading: false,
+  err: ''
+};
+var audioCtx = null;
+
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s).replace(/&/g,'&').replace(/</g,'<'); }
+function escAttr(s){ return String(s).replace(/&/g,'&').replace(/"/g,'"').replace(/</g,'<'); }
+function pad2(n){ return n < 10 ? '0' + n : String(n); }
+function dKey(d){ return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+function parseKey(k){ var p = k.split('-'); return new Date(Number(p[0]), Number(p[1]), Number(p[2])); }
+
+/* Unlock & play Web Audio landing chime (Safari 9+ compatible) */
+function unlockAudio(){
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended' && audioCtx.resume) {
+      audioCtx.resume();
+    }
+  } catch (e) {}
+}
+
+function playLandingChime(){
+  if (!flState.chime) return;
+  try {
+    unlockAudio();
+    if (!audioCtx) return;
+    var now = audioCtx.currentTime;
+    // Pleasant airline-style 4-note ascending chime (C5, E5, G5, C6)
+    var notes = [523.25, 659.25, 783.99, 1046.50];
+    var step = 0.22;
+    for (var i = 0; i < notes.length; i++) {
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(notes[i], now + i * step);
+      gain.gain.setValueAtTime(0.001, now + i * step);
+      gain.gain.exponentialRampToValueAtTime(0.28, now + i * step + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + i * step + 0.65);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + i * step);
+      osc.stop(now + i * step + 0.7);
+    }
+  } catch (e) {}
+}
+
+function loadKey(){
+  var m = (location.hash || '').match(/key=([^&]+)/);
+  if (m && m[1]) {
+    CFG.KEY = decodeURIComponent(m[1]);
+    try { localStorage.setItem('dash_key', CFG.KEY); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  if (!CFG.KEY) {
+    try { CFG.KEY = localStorage.getItem('dash_key') || ''; } catch (e) {}
+  }
+}
+
+function openAuth(msg){
+  var box = $('auth'), p = $('auth-msg'), inp = $('auth-in');
+  if (!box) return;
+  if (p) {
+    p.textContent = msg || 'Enter the password set in Code.gs';
+    p.className = msg ? 'err' : '';
+  }
+  box.className = 'on';
+  if (inp) {
+    inp.value = '';
+    setTimeout(function(){ try { inp.focus(); } catch (e) {} }, 60);
+  }
+}
+
+function saveAuth(){
+  var inp = $('auth-in'), val = inp ? inp.value.replace(/^\s+|\s+$/g, '') : '';
+  if (!val) return;
+  CFG.KEY = val;
+  try { localStorage.setItem('dash_key', CFG.KEY); } catch (e) {}
+  $('auth').className = '';
+  if (inp) try { inp.blur(); } catch (e) {}
+  load(true);
+}
+
+function getJson(url, hdrs, cb){
+  var x = new XMLHttpRequest();
+  x.open('GET', url, true);
+  if (hdrs) {
+    for (var k in hdrs) {
+      if (hdrs.hasOwnProperty(k)) {
+        try { x.setRequestHeader(k, hdrs[k]); } catch (e) {}
+      }
+    }
+  }
+  x.onreadystatechange = function(){
+    if (x.readyState === 4) {
+      if (x.status >= 200 && x.status < 300) {
+        try { cb(null, JSON.parse(x.responseText)); } catch (e) { cb(new Error('Parse error'), null); }
+      } else {
+        cb(new Error('HTTP ' + x.status), null);
+      }
+    }
+  };
+  x.onerror = function(){ cb(new Error('Network error'), null); };
+  x.send();
+}
+
+function mapTextToWmo(txt){
+  var s = String(txt || '').toLowerCase();
+  if (s.indexOf('thunder') >= 0) return 95;
+  if (s.indexOf('snow') >= 0 || s.indexOf('flurr') >= 0 || s.indexOf('blizzard') >= 0) return 71;
+  if (s.indexOf('shower') >= 0) return 80;
+  if (s.indexOf('rain') >= 0) return 61;
+  if (s.indexOf('drizzle') >= 0) return 51;
+  if (s.indexOf('fog') >= 0 || s.indexOf('mist') >= 0 || s.indexOf('haze') >= 0 || s.indexOf('smoke') >= 0) return 45;
+  if (s.indexOf('overcast') >= 0 || s.indexOf('mostly cloudy') >= 0) return 3;
+  if (s.indexOf('partly') >= 0 || s.indexOf('scattered') >= 0 || s.indexOf('few clouds') >= 0) return 2;
+  return 0;
+}
+
+/* Browser fallback: US National Weather Service (api.weather.gov) */
+function loadWeatherNwsBrowser(prevErr){
+  var hdrs = { 'Accept': 'application/geo+json' };
+  getJson('https://api.weather.gov/points/' + CFG.LAT + ',' + CFG.LON, hdrs, function(err, ptData){
+    if (err || !ptData || !ptData.properties) {
+      if (!D.weather) {
+        D.wErr = prevErr + ' | NWS: ' + (err ? err.message : 'bad points');
+        rWeather();
+      }
+      return;
+    }
+    var pt = ptData.properties;
+    getJson(pt.forecast, hdrs, function(fErr, fcData){
+      if (fErr || !fcData || !fcData.properties || !fcData.properties.periods) {
+        if (!D.weather) {
+          D.wErr = prevErr + ' | NWS fc: ' + (fErr ? fErr.message : 'empty');
+          rWeather();
+        }
+        return;
+      }
+      var fcPeriods = fcData.properties.periods;
+      getJson(pt.forecastHourly, hdrs, function(hErr, hrData){
+        var hrPeriods = (!hErr && hrData && hrData.properties && hrData.properties.periods) ? hrData.properties.periods : [];
+        var seed = hrPeriods.length ? hrPeriods[0] : fcPeriods[0];
+        var curTemp = seed.temperature;
+        var curHum = (seed.relativeHumidity && seed.relativeHumidity.value != null) ? seed.relativeHumidity.value : 50;
+        var curWind = parseFloat(String(seed.windSpeed || '0')) || 0;
+        var curCode = mapTextToWmo(seed.shortForecast);
+
+        var hTime = [], hTemp = [], hCode = [], hPp = [], hHum = [], hWind = [], hUv = [], i;
+        for (i = 0; i < hrPeriods.length && i < 120; i++) {
+          var hp = hrPeriods[i];
+          hTime.push(String(hp.startTime).slice(0, 16));
+          hTemp.push(hp.temperature);
+          hCode.push(mapTextToWmo(hp.shortForecast));
+          hPp.push((hp.probabilityOfPrecipitation && hp.probabilityOfPrecipitation.value != null) ? hp.probabilityOfPrecipitation.value : 0);
+          hHum.push((hp.relativeHumidity && hp.relativeHumidity.value != null) ? hp.relativeHumidity.value : 50);
+          hWind.push(parseFloat(String(hp.windSpeed || '0')) || 0);
+          hUv.push(null);
+        }
+
+        var dayMap = {}, dayOrder = [], p;
+        for (p = 0; p < fcPeriods.length; p++) {
+          var fp = fcPeriods[p];
+          var dKeyStr = String(fp.startTime).slice(0, 10);
+          if (!dayMap[dKeyStr]) {
+            dayMap[dKeyStr] = { hi: -999, lo: 999, code: 1, pp: 0, wind: 0 };
+            dayOrder.push(dKeyStr);
+          }
+          var rec = dayMap[dKeyStr];
+          if (fp.temperature > rec.hi) rec.hi = fp.temperature;
+          if (fp.temperature < rec.lo) rec.lo = fp.temperature;
+          if (fp.isDaytime || rec.code === 1) rec.code = mapTextToWmo(fp.shortForecast);
+          var fpp = (fp.probabilityOfPrecipitation && fp.probabilityOfPrecipitation.value != null) ? fp.probabilityOfPrecipitation.value : 0;
+          if (fpp > rec.pp) rec.pp = fpp;
+          var fwd = parseFloat(String(fp.windSpeed || '0')) || 0;
+          if (fwd > rec.wind) rec.wind = fwd;
+        }
+
+        var dTime = [], dMax = [], dMin = [], dCode = [], dPp = [], dWind = [], dHum = [], dUv = [], dSr = [], dSs = [], d;
+        for (d = 0; d < dayOrder.length && d < 5; d++) {
+          var dk = dayOrder[d], item = dayMap[dk];
+          if (item.hi === -999) item.hi = curTemp;
+          if (item.lo === 999) item.lo = curTemp - 10;
+          dTime.push(dk);
+          dMax.push(item.hi);
+          dMin.push(item.lo);
+          dCode.push(item.code);
+          dPp.push(item.pp);
+          dWind.push(item.wind);
+          dHum.push(curHum);
+          dUv.push(null);
+          dSr.push(dk + 'T06:45');
+          dSs.push(dk + 'T17:15');
+        }
+
+        var oldAq = D.weather ? D.weather.aqi : null;
+        var oldPm = D.weather ? D.weather.pm25 : null;
+        var oldDaq = D.weather ? D.weather.daily_aqi : null;
+
+        D.city = CFG.CITY;
+        D.weather = {
+          aqi: oldAq,
+          pm25: oldPm,
+          daily_aqi: oldDaq,
+          current: {
+            temperature_2m: curTemp,
+            apparent_temperature: curTemp,
+            relative_humidity_2m: curHum,
+            wind_speed_10m: curWind,
+            weather_code: curCode,
+            precipitation: 0
+          },
+          hourly: {
+            time: hTime,
+            temperature_2m: hTemp,
+            weather_code: hCode,
+            precipitation_probability: hPp,
+            relative_humidity_2m: hHum,
+            wind_speed_10m: hWind,
+            uv_index: hUv
+          },
+          daily: {
+            time: dTime,
+            weather_code: dCode,
+            temperature_2m_max: dMax,
+            temperature_2m_min: dMin,
+            sunrise: dSr,
+            sunset: dSs,
+            uv_index_max: dUv,
+            precipitation_probability_max: dPp,
+            precipitation_sum: [0, 0, 0, 0, 0],
+            wind_speed_10m_max: dWind,
+            relative_humidity_2m_mean: dHum
+          }
+        };
+        D.wErr = '';
+        try { localStorage.setItem('d', JSON.stringify(D)); } catch (e) {}
+        rWeather();
+      });
+    });
+  });
+}
+
+function loadAirQualityDirect(q){
+  var aqUrl = 'https://air-quality-api.open-meteo.com/v1/air-quality?' + q +
+    '¤t=us_aqi,pm2_5&hourly=us_aqi&timezone=auto&forecast_days=5';
+  getJson(aqUrl, null, function(aqErr, aq){
+    if (aqErr || !aq || !aq.current || !D.weather) return;
+    D.weather.aqi = aq.current.us_aqi;
+    D.weather.pm25 = aq.current.pm2_5;
+    if (aq.hourly && aq.hourly.us_aqi) {
+      var dailyAqi = [], d, k, mx, v;
+      for (d = 0; d < 5; d++) {
+        mx = -1;
+        for (k = d * 24; k < (d + 1) * 24 && k < aq.hourly.us_aqi.length; k++) {
+          v = aq.hourly.us_aqi[k];
+          if (v != null && v > mx) mx = v;
+        }
+        dailyAqi.push(mx >= 0 ? Math.round(mx) : null);
+      }
+      D.weather.daily_aqi = dailyAqi;
+    }
+    try { localStorage.setItem('d', JSON.stringify(D)); } catch (e) {}
+    rWeather();
+  });
+}
+
+/* Primary direct browser weather (Open-Meteo -> NWS fallback) */
+function loadWeatherDirect(){
+  var q = 'latitude=' + CFG.LAT + '&longitude=' + CFG.LON;
+  var fUrl = 'https://api.open-meteo.com/v1/forecast?' + q +
+    '¤t=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,precipitation' +
+    '&hourly=temperature_2m,weather_code,precipitation_probability,relative_humidity_2m,wind_speed_10m,uv_index' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max' +
+    '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=5';
+
+  getJson(fUrl, null, function(err, w){
+    if (err || !w || !w.current) {
+      loadWeatherNwsBrowser('OM: ' + (err ? err.message : 'empty'));
+      loadAirQualityDirect(q);
+      return;
+    }
+    if (w.daily && w.hourly && w.hourly.relative_humidity_2m) {
+      var dHum = [], i, j, sum, cnt, val;
+      for (i = 0; i < w.daily.time.length; i++) {
+        sum = 0; cnt = 0;
+        for (j = i * 24; j < (i + 1) * 24 && j < w.hourly.relative_humidity_2m.length; j++) {
+          val = w.hourly.relative_humidity_2m[j];
+          if (val != null) { sum += val; cnt++; }
+        }
+        dHum.push(cnt ? Math.round(sum / cnt) : null);
+      }
+      w.daily.relative_humidity_2m_mean = dHum;
+    }
+    if (D.weather && D.weather.aqi != null && w.aqi == null) {
+      w.aqi = D.weather.aqi;
+      w.pm25 = D.weather.pm25;
+      w.daily_aqi = D.weather.daily_aqi;
+    }
+    D.city = CFG.CITY;
+    D.weather = w;
+    D.wErr = '';
+    try { localStorage.setItem('d', JSON.stringify(D)); } catch (e) {}
+    rWeather();
+    loadAirQualityDirect(q);
+  });
+
+  var list = CFG.WORLD_CITIES || [];
+  if (!list.length) return;
+  var out = new Array(list.length), done = 0;
+  function finishCity(idx, item){
+    if (item) out[idx] = item;
+    done++;
+    if (done === list.length) {
+      var valid = [], k;
+      for (k = 0; k < out.length; k++) if (out[k]) valid.push(out[k]);
+      if (valid.length) {
+        D.cities = valid;
+        try { localStorage.setItem('d', JSON.stringify(D)); } catch (e) {}
+        rWeather();
+      }
+    }
+  }
+  function fetchCity(idx){
+    var c = list[idx];
+    var cUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon +
+      '¤t=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code' +
+      '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+      '&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=1';
+    getJson(cUrl, null, function(err, j){
+      if (!err && j && j.current) {
+        var cur = j.current, dy = j.daily || {};
+        finishCity(idx, {
+          n: c.n,
+          t: cur.temperature_2m,
+          fl: cur.apparent_temperature,
+          hm: cur.relative_humidity_2m,
+          wd: cur.wind_speed_10m,
+          c: cur.weather_code,
+          hi: dy.temperature_2m_max ? dy.temperature_2m_max[0] : null,
+          lo: dy.temperature_2m_min ? dy.temperature_2m_min[0] : null,
+          pp: dy.precipitation_probability_max ? dy.precipitation_probability_max[0] : null,
+          o: j.utc_offset_seconds
+        });
+      } else {
+        getJson('https://api.weather.gov/points/' + c.lat + ',' + c.lon, { 'Accept': 'application/geo+json' }, function(pe, pd){
+          if (pe || !pd || !pd.properties) { finishCity(idx, null); return; }
+          getJson(pd.properties.forecastHourly, { 'Accept': 'application/geo+json' }, function(he, hd){
+            var hp = (!he && hd && hd.properties && hd.properties.periods) ? hd.properties.periods[0] : null;
+            if (!hp) { finishCity(idx, null); return; }
+            finishCity(idx, {
+              n: c.n,
+              t: hp.temperature,
+              fl: hp.temperature,
+              hm: (hp.relativeHumidity && hp.relativeHumidity.value != null) ? hp.relativeHumidity.value : 50,
+              wd: parseFloat(String(hp.windSpeed || '0')) || 0,
+              c: mapTextToWmo(hp.shortForecast),
+              hi: null,
+              lo: null,
+              pp: (hp.probabilityOfPrecipitation && hp.probabilityOfPrecipitation.value != null) ? hp.probabilityOfPrecipitation.value : 0,
+              o: c.o || 0
+            });
+          });
+        });
+      }
+    });
+  }
+  for (var ci = 0; ci < list.length; ci++) fetchCity(ci);
+}
+
+function wx(c){
+  if (c === 0) return ['Clear Sky','\u2600\uFE0F'];
+  if (c < 3) return ['Partly Cloudy','\u26C5'];
+  if (c === 3) return ['Overcast','\u2601\uFE0F'];
+  if (c < 50) return ['Fog','\uD83C\uDF2B'];
+  if (c < 60) return ['Drizzle','\uD83C\uDF26'];
+  if (c < 70) return ['Rain','\uD83C\uDF27'];
+  if (c < 80) return ['Snow','\u2744\uFE0F'];
+  if (c < 90) return ['Showers','\uD83C\uDF27'];
+  return ['Thunderstorm','\u26C8'];
+}
+
+function hr12(h){ return ((h % 12) || 12) + (h < 12 ? ' AM' : ' PM'); }
+
+function aqiInfo(v){
+  if (v == null) return ['\u2014', '#7f8da3'];
+  var n = Math.round(v);
+  if (n <= 50) return [n + ' Good', '#5fd0a0'];
+  if (n <= 100) return [n + ' Moderate', '#fbbf24'];
+  if (n <= 150) return [n + ' Sensitive', '#fb923c'];
+  return [n + ' Unhealthy', '#ef7b6e'];
+}
+
+function uvLabel(u){
+  if (u == null) return '\u2014';
+  var n = Math.round(u);
+  if (n <= 2) return n + ' Low';
+  if (n <= 5) return n + ' Mod';
+  if (n <= 7) return n + ' High';
+  if (n <= 10) return n + ' V.High';
+  return n + ' Extreme';
+}
+
+/* ==================== 1. WEATHER ==================== */
+function rWeather(){
+  var w = D.weather, el = $('weather'), i;
+  if (!w || !w.current) {
+    el.innerHTML = '<div class="empty">' + (D.wErr ? 'Weather error: ' + esc(D.wErr) : 'Loading weather...') + '</div>';
+    return;
+  }
+  var locEl = $('wloc-txt');
+  if (locEl) locEl.textContent = D.city || CFG.CITY;
+
+  var c = w.current, d = w.daily, hy = w.hourly;
+  if (wDay < 0 || !d || !d.time || wDay >= d.time.length) wDay = 0;
+
+  var isToday = (wDay === 0);
+  var selDateParts = d.time[wDay].split('-');
+  var selDateObj = new Date(selDateParts[0], selDateParts[1] - 1, selDateParts[2]);
+  var dayTitle = isToday ? 'TODAY \u00B7 CURRENT CONDITIONS' : (DAYS[selDateObj.getDay()].toUpperCase() + ', ' + MON[selDateObj.getMonth()].toUpperCase() + ' ' + selDateObj.getDate());
+
+  var heroCode = isToday ? c.weather_code : d.weather_code[wDay];
+  var heroInfo = wx(heroCode);
+  var heroTemp = isToday ? Math.round(c.temperature_2m) : Math.round(d.temperature_2m_max[wDay]);
+  var hiTemp = Math.round(d.temperature_2m_max[wDay]);
+  var loTemp = Math.round(d.temperature_2m_min[wDay]);
+  var precipProb = (d.precipitation_probability_max && d.precipitation_probability_max[wDay] != null) ? Math.round(d.precipitation_probability_max[wDay]) : 0;
+  var precipSum = (d.precipitation_sum && d.precipitation_sum[wDay] != null) ? Number(d.precipitation_sum[wDay]).toFixed(2) : '0.00';
+
+  var ss = d.sunset && d.sunset[wDay] ? tf(pd(d.sunset[wDay])) : '';
+  var subFacts = isToday
+    ? ('Feels ' + Math.round(c.apparent_temperature) + '\u00B0 \u00B7 H ' + hiTemp + '\u00B0 \u00B7 L ' + loTemp + '\u00B0 \u00B7 Precip ' + precipProb + '%')
+    : ('High ' + hiTemp + '\u00B0 \u00B7 Low ' + loTemp + '\u00B0 \u00B7 Precip ' + precipProb + '% (' + precipSum + ' in)');
+
+  var h = '<div class="w-hero" id="whero-box">' +
+    '<div class="w-hl">' +
+      '<div class="w-daytag">' + dayTitle + '</div>' +
+      '<div class="w-subdesc">' + heroInfo[0] + '</div>' +
+      '<div class="w-subfacts">' + subFacts + '</div>' +
+    '</div>' +
+    '<div class="w-orb"></div>' +
+    '<div class="w-hr">' +
+      '<div class="w-bigico">' + heroInfo[1] + '</div>' +
+      '<div>' +
+        '<div class="w-bigtemp">' + heroTemp + '\u00B0</div>' +
+        '<div class="w-biglbl">' + (isToday ? 'Current Temp' : 'Forecast High') + '</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+
+  if (hy && hy.time && hy.time.length) {
+    h += '<div class="w-hrs">';
+    var startIdx = 0;
+    if (isToday) {
+      var nowObj = new Date();
+      var nowLocal = nowObj.getFullYear() + '-' + pad2(nowObj.getMonth() + 1) + '-' + pad2(nowObj.getDate()) + 'T' + pad2(nowObj.getHours());
+      for (i = 0; i < hy.time.length; i++) {
+        if (hy.time[i].slice(0, 13) >= nowLocal) { startIdx = i; break; }
+      }
+    } else {
+      var targetDate = d.time[wDay];
+      for (i = 0; i < hy.time.length; i++) {
+        if (hy.time[i].slice(0, 10) === targetDate && Number(hy.time[i].slice(11, 13)) >= 5) {
+          startIdx = i;
+          break;
+        }
+      }
+    }
+    var gapHrs = (startIdx + 1 < hy.time.length) ? Math.round((pd(hy.time[startIdx + 1]) - pd(hy.time[startIdx])) / 3600000) : 1;
+    var step = gapHrs > 1 ? 1 : (isToday ? 3 : 2);
+    for (var k = 0; k < 8; k++) {
+      var idx = startIdx + k * step;
+      if (idx >= hy.time.length) break;
+      var hrNum = Number(hy.time[idx].slice(11, 13));
+      var pp = (hy.precipitation_probability && hy.precipitation_probability[idx] != null) ? Math.round(hy.precipitation_probability[idx]) : 0;
+      h += '<div class="whr">' +
+        '<b>' + (isToday && k === 0 ? 'Now' : hr12(hrNum)) + '</b>' +
+        '<span>' + wx(hy.weather_code[idx])[1] + '</span>' +
+        '<small>' + (pp > 0 ? '\uD83D\uDCA7' + pp + '%' : '') + '</small>' +
+        '<em>' + Math.round(hy.temperature_2m[idx]) + '\u00B0</em>' +
+      '</div>';
+    }
+    h += '</div>';
+  }
+
+  var minAll = Math.min.apply(null, d.temperature_2m_min);
+  var maxAll = Math.max.apply(null, d.temperature_2m_max);
+  var spanAll = (maxAll - minAll) || 1;
+
+  h += '<div class="w-mid">' +
+    '<div class="w-box w-5d">' +
+      '<div class="w-bhd"><span>' + d.time.length + '-Day Forecast (Tap a day)</span>' +
+        (!isToday ? '<button class="w-reset" id="w-today-btn">Back to Today</button>' : '') +
+      '</div>' +
+      '<div class="w-days">';
+
+  for (i = 0; i < d.time.length; i++) {
+    var dp = d.time[i].split('-');
+    var dn = new Date(dp[0], dp[1] - 1, dp[2]).getDay();
+    var dHi = Math.round(d.temperature_2m_max[i]);
+    var dLo = Math.round(d.temperature_2m_min[i]);
+    var dPp = (d.precipitation_probability_max && d.precipitation_probability_max[i] != null) ? Math.round(d.precipitation_probability_max[i]) : 0;
+    var leftPct = ((d.temperature_2m_min[i] - minAll) / spanAll * 100).toFixed(1);
+    var widthPct = Math.max(14, ((d.temperature_2m_max[i] - d.temperature_2m_min[i]) / spanAll * 100)).toFixed(1);
+
+    h += '<div class="wday' + (i === wDay ? ' sel' : '') + '" data-wd="' + i + '">' +
+      '<div class="wday-n">' + (i === 0 ? 'Today' : DAYS[dn].slice(0, 3)) + '</div>' +
+      '<div class="wday-i">' + wx(d.weather_code[i])[1] + '</div>' +
+      '<div class="wday-p' + (dPp === 0 ? ' z' : '') + '">' + (dPp > 0 ? dPp + '%' : '0%') + '</div>' +
+      '<div class="wday-bar"><div class="wday-fill" style="left:' + leftPct + '%;width:' + widthPct + '%"></div></div>' +
+      '<div class="wday-t">' + dHi + '\u00B0<i>' + dLo + '\u00B0</i></div>' +
+    '</div>';
+  }
+  h += '</div></div>';
+
+  var dayAqiVal = isToday ? w.aqi : (w.daily_aqi && w.daily_aqi[wDay] != null ? w.daily_aqi[wDay] : w.aqi);
+  var aqPair = aqiInfo(dayAqiVal);
+  var uvRaw = (d.uv_index_max && d.uv_index_max[wDay] != null) ? d.uv_index_max[wDay] : null;
+  var uvVal = uvRaw != null ? uvLabel(uvRaw) : '\u2014';
+  var windVal = isToday
+    ? Math.round(c.wind_speed_10m) + ' mph'
+    : (d.wind_speed_10m_max && d.wind_speed_10m_max[wDay] != null ? Math.round(d.wind_speed_10m_max[wDay]) + ' mph' : '\u2014');
+  var humVal = isToday
+    ? Math.round(c.relative_humidity_2m) + '%'
+    : (d.relative_humidity_2m_mean && d.relative_humidity_2m_mean[wDay] != null ? Math.round(d.relative_humidity_2m_mean[wDay]) + '%' : '\u2014');
+
+  h += '<div class="w-box w-cond">' +
+      '<div class="w-bhd"><span>Air & Conditions</span><span>' + (isToday ? 'Now' : DAYS[selDateObj.getDay()].slice(0, 3)) + '</span></div>' +
+      '<div class="ac-top">' +
+        '<div class="ac-col">' +
+          '<div class="ac-lbl">Air Quality (US AQI)</div>' +
+          '<div class="ac-val"><i class="ac-dot" style="background:' + aqPair[1] + '"></i>' + aqPair[0] + '</div>' +
+          '<div class="ac-sub">' + (w.pm25 != null && isToday ? 'PM2.5: ' + Number(w.pm25).toFixed(1) + ' \u00B5g/m\u00B3' : (isToday ? 'Current index' : 'Est. daily peak')) + '</div>' +
+        '</div>' +
+        '<div class="ac-col">' +
+          '<div class="ac-lbl">Precipitation</div>' +
+          '<div class="ac-val"><i class="ac-dot" style="background:#38bdf8"></i>' + precipProb + '%</div>' +
+          '<div class="ac-sub">Total: ' + precipSum + ' in</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="ac-bot">' +
+        '<div class="ac-mini"><b>UV Index</b><span>' + uvVal + '</span></div>' +
+        '<div class="ac-mini"><b>Wind</b><span>' + windVal + '</span></div>' +
+        '<div class="ac-mini"><b>Humidity</b><span>' + humVal + '</span></div>' +
+        '<div class="ac-mini"><b>Sunset</b><span>' + (ss || '\u2014') + '</span></div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+
+  var cs = D.cities || [];
+  if (cs.length) {
+    var localOffSec = -(new Date().getTimezoneOffset() * 60);
+    h += '<div class="w-cities">';
+    for (i = 0; i < cs.length; i++) {
+      var u = new Date(Date.now() + cs[i].o * 1000);
+      var uh = u.getUTCHours(), um = u.getUTCMinutes();
+      var diffHrs = Math.round((cs[i].o - localOffSec) / 3600);
+      var offBadge = diffHrs === 0 ? 'LOCAL' : ((diffHrs > 0 ? '+' : '') + diffHrs + 'h');
+      var cDateStr = DAYS[u.getUTCDay()].slice(0, 3) + ', ' + MON[u.getUTCMonth()].slice(0, 3) + ' ' + u.getUTCDate();
+      var cHl = (cs[i].hi != null && cs[i].lo != null) ? ('H ' + Math.round(cs[i].hi) + '\u00B0 \u00B7 L ' + Math.round(cs[i].lo) + '\u00B0') : '';
+
+      h += '<div class="wcty">' +
+        '<div class="wc-top"><span class="wc-name">' + esc(cs[i].n) + '</span><span class="wc-off">' + offBadge + '</span></div>' +
+        '<div class="wc-mid">' +
+          '<div>' +
+            '<div class="wc-time">' + ((uh % 12) || 12) + ':' + (um < 10 ? '0' : '') + um + '<small>' + (uh < 12 ? 'AM' : 'PM') + '</small></div>' +
+            '<div class="wc-dt">' + cDateStr + '</div>' +
+          '</div>' +
+          '<div class="wc-tr">' +
+            '<div class="wc-temp">' + wx(cs[i].c)[1] + ' ' + Math.round(cs[i].t) + '\u00B0</div>' +
+            '<div class="wc-hl">' + cHl + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="wc-bot">' +
+          '<div class="wc-st"><b>FEELS</b><span>' + (cs[i].fl != null ? Math.round(cs[i].fl) + '\u00B0' : '\u2014') + '</span></div>' +
+          '<div class="wc-st"><b>WIND</b><span>' + (cs[i].wd != null ? Math.round(cs[i].wd) + 'm' : '\u2014') + '</span></div>' +
+          '<div class="wc-st"><b>HUMID</b><span>' + (cs[i].hm != null ? Math.round(cs[i].hm) + '%' : '\u2014') + '</span></div>' +
+          '<div class="wc-st"><b>PRECIP</b><span>' + (cs[i].pp != null ? Math.round(cs[i].pp) + '%' : '0%') + '</span></div>' +
+        '</div>' +
+      '</div>';
+    }
+    h += '</div>';
+  }
+
+  el.innerHTML = h;
+
+  var dayCards = el.getElementsByClassName('wday');
+  for (i = 0; i < dayCards.length; i++) {
+    dayCards[i].onclick = function(e){
+      e.stopPropagation();
+      wDay = Number(this.getAttribute('data-wd'));
+      paused = Date.now() + 60000;
+      rWeather();
+    };
+  }
+  var rstBtn = $('w-today-btn');
+  if (rstBtn) {
+    rstBtn.onclick = function(e){
+      e.stopPropagation();
+      wDay = 0;
+      paused = Date.now() + 60000;
+      rWeather();
+    };
+  }
+}
+
+/* ==================== 2. STOCKS ==================== */
+function symLabel(sym){
+  if (sym === '^GSPC') return 'S&P 500';
+  if (sym === '^DJI') return 'DJI';
+  return String(sym || '').replace('^', '').replace('-USD', '');
+}
+
+function fmtPrice(v, sym){
+  if (v == null || isNaN(v)) return '\u2014';
+  var isIdx = sym && sym.charAt(0) === '^';
+  return (isIdx ? '' : '$') + Number(v).toFixed(2);
+}
+
+function spark(a, up){
+  if (!a || a.length < 2) return '';
+  var mn = Math.min.apply(null, a), mx = Math.max.apply(null, a), r = (mx - mn) || 1, p = [];
+  for (var i = 0; i < a.length; i++) p.push((i / (a.length - 1) * 100).toFixed(1) + ',' + (34 - (a[i] - mn) / r * 30).toFixed(1));
+  return '<svg viewBox="0 0 100 36" preserveAspectRatio="none"><polyline fill="none" stroke="' + (up ? '#5fd0a0' : '#ef7b6e') +
+    '" stroke-width="2" points="' + p.join(' ') + '"/></svg>';
+}
+
+function heroChartSvg(pts, up){
+  if (!pts || pts.length < 2) return '<svg viewBox="0 0 800 180"></svg>';
+  var mn = Math.min.apply(null, pts), mx = Math.max.apply(null, pts), r = (mx - mn) || 1;
+  var W = 800, H = 180, line = [], i, x, y;
+  for (i = 0; i < pts.length; i++) {
+    x = (i / (pts.length - 1) * W).toFixed(1);
+    y = (H - 12 - (pts[i] - mn) / r * (H - 24)).toFixed(1);
+    line.push(x + ',' + y);
+  }
+  var col = up ? '#5fd0a0' : '#ef7b6e';
+  var area = '0,' + H + ' ' + line.join(' ') + ' ' + W + ',' + H;
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+    '<defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="' + col + '" stop-opacity="0.28"/>' +
+    '<stop offset="100%" stop-color="' + col + '" stop-opacity="0.0"/>' +
+    '</linearGradient></defs>' +
+    '<polygon fill="url(#hg)" points="' + area + '"/>' +
+    '<polyline fill="none" stroke="' + col + '" stroke-width="2.6" stroke-linejoin="round" points="' + line.join(' ') + '"/>' +
+    '<circle cx="' + x + '" cy="' + y + '" r="4.5" fill="' + col + '"/>' +
+    '</svg>';
+}
+
+function heroAxis(ts, rng){
+  if (!ts || !ts.length) return ['', '', '', ''];
+  var idxs = [0, Math.floor(ts.length * 0.33), Math.floor(ts.length * 0.66), ts.length - 1];
+  var out = [], i, d, H, m;
+  for (i = 0; i < idxs.length; i++) {
+    d = new Date(ts[idxs[i]] * 1000);
+    if (rng === '1D' || rng === '1W') {
+      H = d.getHours(); m = d.getMinutes();
+      out.push(((H % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + (H < 12 ? ' AM' : ' PM'));
+    } else {
+      out.push(MON[d.getMonth()].slice(0, 3) + ' ' + d.getDate() + (rng === '5Y' || rng === '10Y' || rng === 'ALL' ? ' \'' + String(d.getFullYear()).slice(2) : ''));
+    }
+  }
+  return out;
+}
+
+function fetchStockRange(sym, rng){
+  if (!CFG.KEY) return;
+  var key = sym + '_' + rng;
+  if (sCache[key]) { rStocks(); return; }
+  var s = document.createElement('script'), sep = CFG.URL.indexOf('?') < 0 ? '?' : '&';
+  var fn = '_scb_' + Date.now();
+  window[fn] = function(res){
+    delete window[fn];
+    if (s.parentNode) s.parentNode.removeChild(s);
+    if (res && res.k && res.k.length) {
+      sCache[key] = res;
+      rStocks();
+    }
+  };
+  s.src = CFG.URL + sep + 'callback=' + fn + '&key=' + encodeURIComponent(CFG.KEY) +
+    '&chart=' + encodeURIComponent(sym) + '&range=' + encodeURIComponent(rng.toLowerCase());
+  document.body.appendChild(s);
+}
+
+function pickStock(idx, userTap){
+  var list = (D && D.stocks) || [];
+  if (!list.length) return;
+  sIdx = (idx + list.length) % list.length;
+  if (userTap) {
+    sCount = CFG.STOCK_ROTATE;
+    paused = Date.now() + 60000;
+  }
+  var sym = list[sIdx].s;
+  if (sRange !== '1D' && !sCache[sym + '_' + sRange]) {
+    fetchStockRange(sym, sRange);
+  }
+  rStocks();
+}
+
+function setTf(rng){
+  sRange = rng;
+  sCount = CFG.STOCK_ROTATE;
+  paused = Date.now() + 60000;
+  pickStock(sIdx, false);
+}
+
+function toggleStockAuto(){
+  sAuto = !sAuto;
+  sCount = CFG.STOCK_ROTATE;
+  paused = Date.now() + 60000;
+  rStocks();
+}
+
+function rStocks(){
+  var s = D.stocks, el = $('stocks'), i;
+  if (!s || !s.length) { el.innerHTML = '<div class="empty">Stocks unavailable</div>'; return; }
+  if (sIdx >= s.length) sIdx = 0;
+
+  var base = s[sIdx];
+  var extra = sCache[base.s + '_' + sRange];
+  var q = {
+    s: base.s,
+    n: (extra && extra.n) || base.n || base.s,
+    ex: (extra && extra.ex) || base.ex || '',
+    st: (extra && extra.st) || base.st || '',
+    p: (extra && extra.p != null) ? extra.p : base.p,
+    c: base.c,
+    hi: base.hi,
+    lo: base.lo,
+    ts: (extra && extra.ts && extra.ts.length) ? extra.ts : (base.ts || []),
+    k: (extra && extra.k && extra.k.length) ? extra.k : (base.k || [])
+  };
+
+  var refClose = (sRange === '1D' && q.c != null) ? q.c : (q.k.length ? q.k[0] : q.c);
+  var ch = (q.p != null && refClose) ? (q.p - refClose) : 0;
+  var pc = refClose ? (ch / refClose * 100) : 0;
+  var up = ch >= 0;
+  var cleanSym = symLabel(q.s);
+  var isOpen = q.st === 'REGULAR';
+  var stLabel = isOpen ? 'MARKET OPEN' : (q.st === 'PRE' ? 'PRE-MARKET' : (q.st === 'POST' ? 'AFTER HOURS' : 'MARKET CLOSED'));
+
+  var tfs = ['1D', '1W', '1M', 'YTD', '1Y', '2Y', '5Y', '10Y', 'ALL'];
+  var tfHtml = '';
+  for (i = 0; i < tfs.length; i++) {
+    tfHtml += '<button class="tf-btn' + (sRange === tfs[i] ? ' on' : '') + '" data-tf="' + tfs[i] + '">' + tfs[i] + '</button>';
+  }
+
+  var ax = heroAxis(q.ts, sRange);
+  var hlText = (q.lo != null && q.hi != null) ? ('1D Low ' + fmtPrice(q.lo, q.s) + ' \u00B7 High ' + fmtPrice(q.hi, q.s)) : '';
+
+  var h = '<div class="shero" id="shero-box">' +
+    '<div class="sh-top">' +
+      '<div>' +
+        '<div class="sh-meta"><span class="sh-dot' + (isOpen ? ' open' : '') + '"></span>' + stLabel +
+          (q.ex ? '<span class="sh-ex">' + esc(q.ex) + '</span>' : '') + '</div>' +
+        '<div class="sh-title"><div class="sh-badge">' + esc(cleanSym.charAt(0)) + '</div><div class="sh-sym">' + esc(cleanSym) + '</div></div>' +
+        '<div class="sh-name">' + esc(q.n) + '</div>' +
+      '</div>' +
+      '<div class="sh-ctrl">' +
+        '<button class="sh-btn" id="s-prev">\u25C0</button>' +
+        '<button class="sh-btn' + (sAuto ? ' on' : '') + '" id="s-auto">' + (sAuto ? '\u21BB Auto ' + sCount + 's' : '\u275A\u275A Pinned') + '</button>' +
+        '<button class="sh-btn" id="s-next">\u25B6</button>' +
+      '</div>' +
+      '<div class="sh-r">' +
+        '<div class="sh-price">' + fmtPrice(q.p, q.s) + '</div>' +
+        '<div class="sh-chg ' + (up ? 'up' : 'dn') + '">' + (up ? '+' : '') + pc.toFixed(2) + '%<span class="sh-rng">' + sRange + '</span></div>' +
+        '<div class="sh-hl">' + hlText + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="sh-tfs">' + tfHtml + '</div>' +
+    '<div class="sh-chart">' + heroChartSvg(q.k, up) +
+      '<div class="sh-axis"><span>' + ax[0] + '</span><span>' + ax[1] + '</span><span>' + ax[2] + '</span><span>' + ax[3] + '</span></div>' +
+    '</div>' +
+  '</div>';
+
+  h += '<div class="scards">';
+  for (i = 0; i < s.length; i++) {
+    var item = s[i];
+    var symShort = symLabel(item.s);
+    if (item.p == null) {
+      h += '<div class="scard' + (i === sIdx ? ' sel' : '') + '" data-si="' + i + '"><div class="sc-sym">' + esc(symShort) + '</div><div class="sc-sub">No data</div></div>';
+      continue;
+    }
+    var ich = item.p - item.c, ipc = item.c ? (ich / item.c * 100) : 0, iup = ich >= 0;
+    h += '<div class="scard' + (i === sIdx ? ' sel' : '') + '" data-si="' + i + '">' +
+      '<div class="sc-top">' +
+        '<div><div class="sc-sym">' + esc(symShort) + '</div><div class="sc-sub">' + esc(item.n || item.s) + '</div></div>' +
+        '<span class="sc-pct ' + (iup ? 'up' : 'dn') + '">' + (iup ? '+' : '') + ipc.toFixed(2) + '%</span>' +
+      '</div>' +
+      '<div class="sc-bot"><div class="sc-p">' + fmtPrice(item.p, item.s) + '</div>' + spark(item.k, iup) + '</div>' +
+    '</div>';
+  }
+  el.innerHTML = h + '</div>';
+
+  var prevBtn = $('s-prev'), nextBtn = $('s-next'), autoBtn = $('s-auto'), heroBox = $('shero-box');
+  if (heroBox) heroBox.onclick = function(e){ e.stopPropagation(); };
+  if (prevBtn) prevBtn.onclick = function(e){ e.stopPropagation(); pickStock(sIdx - 1, true); };
+  if (nextBtn) nextBtn.onclick = function(e){ e.stopPropagation(); pickStock(sIdx + 1, true); };
+  if (autoBtn) autoBtn.onclick = function(e){ e.stopPropagation(); toggleStockAuto(); };
+
+  var tfBtns = el.getElementsByClassName('tf-btn');
+  for (i = 0; i < tfBtns.length; i++) {
+    tfBtns[i].onclick = function(e){
+      e.stopPropagation();
+      setTf(this.getAttribute('data-tf'));
+    };
+  }
+  var cards = el.getElementsByClassName('scard');
+  for (i = 0; i < cards.length; i++) {
+    cards[i].onclick = function(e){
+      e.stopPropagation();
+      pickStock(Number(this.getAttribute('data-si')), true);
+    };
+  }
+}
+
+/* ==================== 3. FLIGHT TRACKER (5 FLIGHTS + LIVE ROUTE MAP + LANDING CHIME) ==================== */
+function normalizeFlight(raw){
+  if (!raw || typeof raw !== 'object' || raw.error || !raw.iata) return null;
+  var dep = (raw.dep && typeof raw.dep === 'object') ? raw.dep : {};
+  var arr = (raw.arr && typeof raw.arr === 'object') ? raw.arr : {};
+  var ac  = (raw.aircraft && typeof raw.aircraft === 'object') ? raw.aircraft : {};
+  var lv  = (raw.live && typeof raw.live === 'object') ? raw.live : null;
+  return {
+    iata: String(raw.iata || ''),
+    number: String(raw.number || ''),
+    airline: String(raw.airline || ''),
+    airlineIata: String(raw.airlineIata || ''),
+    date: String(raw.date || ''),
+    status: String(raw.status || 'unknown'),
+    dep: {
+      airport: dep.airport || '',
+      iata: dep.iata || '',
+      tz: dep.tz || '',
+      terminal: dep.terminal || '',
+      gate: dep.gate || '',
+      delay: Number(dep.delay) || 0,
+      sched: dep.sched || '',
+      est: dep.est || '',
+      actual: dep.actual || '',
+      lat: dep.lat != null ? Number(dep.lat) : null,
+      lon: dep.lon != null ? Number(dep.lon) : null
+    },
+    arr: {
+      airport: arr.airport || '',
+      iata: arr.iata || '',
+      tz: arr.tz || '',
+      terminal: arr.terminal || '',
+      gate: arr.gate || '',
+      baggage: arr.baggage || '',
+      delay: Number(arr.delay) || 0,
+      sched: arr.sched || '',
+      est: arr.est || '',
+      actual: arr.actual || '',
+      lat: arr.lat != null ? Number(arr.lat) : null,
+      lon: arr.lon != null ? Number(arr.lon) : null
+    },
+    aircraft: {
+      reg: ac.reg || '',
+      icao: ac.icao || ''
+    },
+    live: lv ? {
+      lat: lv.lat != null ? Number(lv.lat) : null,
+      lon: lv.lon != null ? Number(lv.lon) : null,
+      dir: lv.dir != null ? Number(lv.dir) : null,
+      alt: lv.alt != null ? Number(lv.alt) : null,
+      spd: lv.spd != null ? Number(lv.spd) : null,
+      ground: !!lv.ground,
+      updated: lv.updated || ''
+    } : null,
+    fetchedAt: raw.fetchedAt || Date.now()
+  };
+}
+
+function saveFlState(){
+  try {
+    localStorage.setItem('dash_fl_v2', JSON.stringify({
+      list: flState.list.slice(0, 5),
+      sel: flState.sel,
+      auto: flState.auto,
+      chime: flState.chime,
+      chimed: flState.chimed
+    }));
+  } catch (e) {}
+}
+
+function loadFlState(){
+  try {
+    var raw = localStorage.getItem('dash_fl_v2');
+    if (raw) {
+      var o = JSON.parse(raw);
+      var clean = [], src = (o && o.list) || [], i, item;
+      for (i = 0; i < src.length && clean.length < 5; i++) {
+        item = normalizeFlight(src[i]);
+        if (item) clean.push(item);
+      }
+      flState.list = clean;
+      flState.sel = clean.length ? Math.max(0, Math.min(clean.length - 1, Number(o.sel) || 0)) : 0;
+      flState.auto = o.auto !== false;
+      flState.chime = o.chime !== false;
+      flState.chimed = (o.chimed && typeof o.chimed === 'object') ? o.chimed : {};
+    }
+  } catch (e) {
+    flState.list = [];
+    flState.sel = 0;
+  }
+}
+
+function fmtIsoClock(isoStr){
+  if (!isoStr || isoStr.length < 16) return '\u2014';
+  var hm = isoStr.slice(11, 16).split(':');
+  var H = Number(hm[0]), m = Number(hm[1]);
+  if (isNaN(H) || isNaN(m)) return '\u2014';
+  return ((H % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + (H < 12 ? ' AM' : ' PM');
+}
+
+function fmtIsoDate(isoStr){
+  if (!isoStr || isoStr.length < 10) return '';
+  var p = isoStr.slice(0, 10).split('-');
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  if (isNaN(d.getTime())) return isoStr.slice(0, 10);
+  return MON[d.getMonth()].slice(0, 3) + ' ' + d.getDate();
+}
+
+function flStatusBadge(f){
+  var dep = (f && f.dep) || {}, arr = (f && f.arr) || {};
+  var st = String((f && f.status) || '').toLowerCase();
+  var delay = Math.max(Number(dep.delay) || 0, Number(arr.delay) || 0);
+  if (st === 'cancelled') return ['CANCELLED', 'bad'];
+  if (st === 'diverted') return ['DIVERTED', 'bad'];
+  if (st === 'landed') return ['LANDED', 'ok'];
+  if (st === 'active') return [delay >= 15 ? 'IN AIR \u00B7 +' + delay + 'M' : 'IN AIR \u00B7 ON TIME', delay >= 15 ? 'warn' : 'air'];
+  if (delay >= 15) return ['DELAYED +' + delay + 'M', 'warn'];
+  if (st === 'scheduled') return ['SCHEDULED', 'ok'];
+  return [st.toUpperCase() || 'UNKNOWN', 'air'];
+}
+
+function flLandingInfo(f){
+  var arr = (f && f.arr) || {};
+  var st = String((f && f.status) || '').toLowerCase();
+  var best = arr.actual || arr.est || arr.sched || '';
+  var clock = fmtIsoClock(best);
+  if (st === 'landed') {
+    return {
+      done: true,
+      hero: 'Landed at ' + clock + (arr.iata ? ' (' + arr.iata + ')' : ''),
+      slot: 'Landed ' + clock
+    };
+  }
+  var ms = best ? new Date(best).getTime() : NaN;
+  var rel = '';
+  if (!isNaN(ms)) {
+    var mins = Math.round((ms - Date.now()) / 60000);
+    if (mins > 0 && mins < 1440) {
+      var hr = Math.floor(mins / 60), rm = mins % 60;
+      rel = ' (in ' + (hr > 0 ? hr + 'h ' : '') + rm + 'm)';
+    }
+  }
+  return {
+    done: false,
+    hero: (arr.est && arr.est !== arr.sched ? 'Est. landing ' : 'Lands ') + clock + rel,
+    slot: 'Lands ' + clock + rel
+  };
+}
+
+function flProgressPct(f){
+  var dep = (f && f.dep) || {}, arr = (f && f.arr) || {};
+  var st = String((f && f.status) || '').toLowerCase();
+  if (st === 'landed') return 100;
+  if (st !== 'active') return 0;
+  var d0 = new Date(dep.actual || dep.est || dep.sched || '').getTime();
+  var d1 = new Date(arr.est || arr.sched || '').getTime();
+  if (!isNaN(d0) && !isNaN(d1) && d1 > d0) {
+    var pct = Math.round((Date.now() - d0) / (d1 - d0) * 100);
+    return Math.max(8, Math.min(94, pct));
+  }
+  return 50;
+}
+
+/* Great-circle interpolation & SVG live flight map */
+function gcPoints(lat1, lon1, lat2, lon2, steps){
+  var rad = Math.PI / 180, deg = 180 / Math.PI;
+  var p1 = lat1 * rad, l1 = lon1 * rad, p2 = lat2 * rad, l2 = lon2 * rad;
+  var dp = p2 - p1, dl = l2 - l1;
+  var a = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+  var d = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  var out = [];
+  if (d < 0.0001) return [{ lat: lat1, lon: lon1 }, { lat: lat2, lon: lon2 }];
+  for (var i = 0; i <= steps; i++) {
+    var f = i / steps;
+    var A = Math.sin((1 - f) * d) / Math.sin(d);
+    var B = Math.sin(f * d) / Math.sin(d);
+    var x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2);
+    var y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2);
+    var z = A * Math.sin(p1) + B * Math.sin(p2);
+    out.push({
+      lat: Math.atan2(z, Math.sqrt(x * x + y * y)) * deg,
+      lon: Math.atan2(y, x) * deg
+    });
+  }
+  return out;
+}
+
+function haversineMi(lat1, lon1, lat2, lon2){
+  var rad = Math.PI / 180;
+  var dp = (lat2 - lat1) * rad, dl = (lon2 - lon1) * rad;
+  var a = Math.sin(dp / 2) * Math.sin(dp / 2) +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dl / 2) * Math.sin(dl / 2);
+  return Math.round(3958.8 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function buildFlightMapSvg(f){
+  var dep = (f && f.dep) || {}, arr = (f && f.arr) || {}, lv = (f && f.live) || null;
+  var W = 540, H = 250;
+  var hasDep = dep.lat != null && dep.lon != null;
+  var hasArr = arr.lat != null && arr.lon != null;
+  var hasLive = lv && lv.lat != null && lv.lon != null && !lv.ground;
+
+  var lat1 = hasDep ? dep.lat : 34.05;
+  var lon1 = hasDep ? dep.lon : -118.45;
+  var lat2 = hasArr ? arr.lat : 40.64;
+  var lon2 = hasArr ? arr.lon : -73.78;
+
+  var pts = gcPoints(lat1, lon1, lat2, lon2, 32);
+  var allLats = [lat1, lat2], allLons = [lon1, lon2], k;
+  for (k = 0; k < pts.length; k++) { allLats.push(pts[k].lat); allLons.push(pts[k].lon); }
+  if (hasLive) { allLats.push(lv.lat); allLons.push(lv.lon); }
+
+  var minLat = Math.min.apply(null, allLats), maxLat = Math.max.apply(null, allLats);
+  var minLon = Math.min.apply(null, allLons), maxLon = Math.max.apply(null, allLons);
+
+  var padLat = Math.max(6, (maxLat - minLat) * 0.35);
+  var padLon = Math.max(10, (maxLon - minLon) * 0.28);
+  minLat -= padLat; maxLat += padLat;
+  minLon -= padLon; maxLon += padLon;
+
+  var spanLon = (maxLon - minLon) || 20;
+  var spanLat = (maxLat - minLat) || 12;
+  var targetRatio = W / H;
+  if (spanLon / spanLat < targetRatio) {
+    var extraLon = (spanLat * targetRatio - spanLon) / 2;
+    minLon -= extraLon; maxLon += extraLon;
+    spanLon = maxLon - minLon;
+  } else {
+    var extraLat = (spanLon / targetRatio - spanLat) / 2;
+    minLat -= extraLat; maxLat += extraLat;
+    spanLat = maxLat - minLat;
+  }
+
+  function projX(lon){ return ((lon - minLon) / spanLon * W).toFixed(1); }
+  function projY(lat){ return (H - (lat - minLat) / spanLat * H).toFixed(1); }
+
+  var lands = [
+    [[-168,65],[-140,70],[-95,72],[-75,62],[-55,50],[-67,44],[-75,35],[-81,25],[-90,30],[-97,26],[-105,20],[-87,14],[-79,9],[-84,10],[-92,15],[-106,23],[-114,31],[-118,34],[-124,42],[-125,49],[-138,59],[-152,60],[-165,61]],
+    [[-80,10],[-62,10],[-50,0],[-35,-6],[-38,-15],[-42,-23],[-53,-33],[-65,-42],[-68,-54],[-74,-52],[-72,-36],[-71,-18],[-81,-5]],
+    [[-10,36],[-9,43],[-2,48],[4,52],[9,55],[10,58],[5,61],[18,69],[28,71],[42,67],[55,60],[50,45],[38,45],[28,41],[23,37],[15,38],[12,44],[5,43],[-5,36]],
+    [[-17,15],[-13,28],[-6,36],[10,37],[32,31],[43,12],[51,12],[40,-11],[35,-24],[20,-35],[16,-28],[12,-6],[9,4],[-5,5],[-16,11]],
+    [[28,41],[45,42],[55,60],[75,72],[110,75],[145,70],[170,66],[160,55],[142,52],[135,35],[122,31],[114,22],[108,16],[103,2],[98,16],[88,22],[78,8],[68,24],[56,26],[48,30],[35,32]],
+    [[130,31],[141,43],[145,44],[136,34]],
+    [[-6,50],[2,51],[-2,58],[-6,57]],
+    [[114,-22],[130,-12],[142,-11],[153,-28],[147,-38],[131,-32],[115,-34]]
+  ];
+
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice">';
+  svg += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#0b131e"/>';
+
+  var gLon, gLat, gx, gy;
+  for (gLon = -180; gLon <= 180; gLon += 15) {
+    if (gLon >= minLon && gLon <= maxLon) {
+      gx = projX(gLon);
+      svg += '<line x1="' + gx + '" y1="0" x2="' + gx + '" y2="' + H + '" stroke="#162234" stroke-width="1"/>';
+    }
+  }
+  for (gLat = -75; gLat <= 75; gLat += 15) {
+    if (gLat >= minLat && gLat <= maxLat) {
+      gy = projY(gLat);
+      svg += '<line x1="0" y1="' + gy + '" x2="' + W + '" y2="' + gy + '" stroke="#162234" stroke-width="1"/>';
+    }
+  }
+
+  for (var L = 0; L < lands.length; L++) {
+    var poly = lands[L], pStr = [];
+    for (var P = 0; P < poly.length; P++) {
+      pStr.push(projX(poly[P][0]) + ',' + projY(poly[P][1]));
+    }
+    svg += '<polygon points="' + pStr.join(' ') + '" fill="#182638" stroke="#243750" stroke-width="1"/>';
+  }
+
+  var fullPoly = [];
+  for (k = 0; k < pts.length; k++) {
+    fullPoly.push(projX(pts[k].lon) + ',' + projY(pts[k].lat));
+  }
+  svg += '<polyline fill="none" stroke="#3b5272" stroke-width="2.2" stroke-dasharray="5,5" points="' + fullPoly.join(' ') + '"/>';
+
+  var pct = flProgressPct(f);
+  var cutIdx = Math.round((pts.length - 1) * (pct / 100));
+  var planeLat, planeLon, headingDeg = 90;
+
+  if (hasLive) {
+    planeLat = lv.lat;
+    planeLon = lv.lon;
+    headingDeg = lv.dir != null ? lv.dir : 90;
+    var flownPoly = [projX(lon1) + ',' + projY(lat1)];
+    for (k = 1; k <= cutIdx; k++) {
+      flownPoly.push(projX(pts[k].lon) + ',' + projY(pts[k].lat));
+    }
+    flownPoly.push(projX(planeLon) + ',' + projY(planeLat));
+    svg += '<polyline fill="none" stroke="#38bdf8" stroke-width="3" points="' + flownPoly.join(' ') + '"/>';
+  } else if (pct > 0) {
+    var segPoly = [];
+    for (k = 0; k <= cutIdx; k++) {
+      segPoly.push(projX(pts[k].lon) + ',' + projY(pts[k].lat));
+    }
+    svg += '<polyline fill="none" stroke="#38bdf8" stroke-width="3" points="' + segPoly.join(' ') + '"/>';
+    planeLat = pts[cutIdx].lat;
+    planeLon = pts[cutIdx].lon;
+    var nxt = pts[Math.min(pts.length - 1, cutIdx + 1)];
+    var prev = pts[Math.max(0, cutIdx - 1)];
+    headingDeg = Math.atan2(Number(projX(nxt.lon)) - Number(projX(prev.lon)), -(Number(projY(nxt.lat)) - Number(projY(prev.lat)))) * 180 / Math.PI;
+  } else {
+    planeLat = pct === 100 ? lat2 : lat1;
+    planeLon = pct === 100 ? lon2 : lon1;
+    var pNext = pts[1] || pts[0];
+    headingDeg = Math.atan2(Number(projX(pNext.lon)) - Number(projX(lon1)), -(Number(projY(pNext.lat)) - Number(projY(lat1)))) * 180 / Math.PI;
+  }
+
+  var x1 = projX(lon1), y1 = projY(lat1);
+  var x2 = projX(lon2), y2 = projY(lat2);
+  svg += '<circle cx="' + x1 + '" cy="' + y1 + '" r="5" fill="#101722" stroke="#5fd0a0" stroke-width="2.5"/>';
+  svg += '<text x="' + x1 + '" y="' + (Number(y1) - 10) + '" fill="#5fd0a0" font-size="12" font-weight="700" text-anchor="middle">' + esc(dep.iata || 'DEP') + '</text>';
+
+  svg += '<circle cx="' + x2 + '" cy="' + y2 + '" r="5" fill="#101722" stroke="#e8b04a" stroke-width="2.5"/>';
+  svg += '<text x="' + x2 + '" y="' + (Number(y2) - 10) + '" fill="#e8b04a" font-size="12" font-weight="700" text-anchor="middle">' + esc(arr.iata || 'ARR') + '</text>';
+
+  var px = projX(planeLon), py = projY(planeLat);
+  svg += '<g transform="translate(' + px + ',' + py + ') rotate(' + headingDeg.toFixed(0) + ')">' +
+    '<circle r="13" fill="rgba(56,189,248,0.22)"/>' +
+    '<path d="M0,-10 L2.5,-3 L10,1 L10,3.5 L2.5,1.5 L2.5,7 L5.5,9 L5.5,11 L0,9.5 L-5.5,11 L-5.5,9 L-2.5,7 L-2.5,1.5 L-10,3.5 L-10,1 L-2.5,-3 Z" fill="#ffffff" stroke="#0b131e" stroke-width="0.8"/>' +
+  '</g>';
+
+  svg += '</svg>';
+
+  var distTxt = (hasDep && hasArr) ? (haversineMi(lat1, lon1, lat2, lon2).toLocaleString() + ' mi route') : 'Great-circle route';
+  var teleTxt = hasLive
+    ? ('LIVE GPS \u00B7 ' + (lv.alt != null ? lv.alt.toLocaleString() + ' ft' : '') + (lv.spd ? ' \u00B7 ' + lv.spd + ' km/h' : ''))
+    : (pct === 100 ? ('Landed ' + fmtIsoClock(arr.actual || arr.est || arr.sched)) : (pct > 0 ? pct + '% en route (estimated)' : 'Scheduled on ground'));
+
+  return '<div class="fl-mapbox">' + svg +
+    '<div class="fl-mapov"><span><b>' + esc(dep.iata || '---') + ' \u2192 ' + esc(arr.iata || '---') + '</b> \u00B7 ' + distTxt + '</span><span>' + teleTxt + '</span></div>' +
+  '</div>';
+}
+
+function handleFlightLandingTransition(prevF, nextF, slotIdx){
+  var prevSt = prevF ? String(prevF.status || '').toLowerCase() : '';
+  var nextSt = nextF ? String(nextF.status || '').toLowerCase() : '';
+  var cKey = nextF.iata + '_' + (nextF.date || 'latest');
+
+  if (nextSt === 'landed' && prevSt && prevSt !== 'landed' && !flState.chimed[cKey]) {
+    flState.chimed[cKey] = Date.now();
+    var arrClock = fmtIsoClock((nextF.arr && (nextF.arr.actual || nextF.arr.est || nextF.arr.sched)) || '');
+    var destCode = (nextF.arr && nextF.arr.iata) ? nextF.arr.iata : 'destination';
+    flState.landNotice = nextF.iata + ' has landed at ' + destCode + (arrClock !== '\u2014' ? ' (' + arrClock + ')' : '');
+    flState.sel = slotIdx;
+    playLandingChime();
+    if (SEQ[seq] !== 'flights') {
+      paused = Date.now() + 60000;
+      show(SEQ.indexOf('flights'), true);
+    }
+  }
+}
+
+function addOrUpdateFlight(iataIn, dateIn, replaceIdx, forceFresh, silentBg){
+  var clean = String(iataIn || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  if (!clean) {
+    if (!silentBg) {
+      flState.err = 'Enter a flight number (e.g. UA1422)';
+      rFlights();
+    }
+    return;
+  }
+  if (!CFG.KEY) {
+    if (!silentBg) openAuth();
+    return;
+  }
+
+  var targetIdx = replaceIdx != null ? replaceIdx : -1;
+  if (targetIdx < 0) {
+    for (var i = 0; i < flState.list.length; i++) {
+      if (flState.list[i].iata === clean && (!dateIn || flState.list[i].date === dateIn)) {
+        targetIdx = i;
+        break;
+      }
+    }
+  }
+  if (targetIdx < 0 && flState.list.length >= 5) {
+    if (!silentBg) {
+      flState.err = 'Maximum 5 flights stored \u2014 remove one slot (\u00D7) first';
+      rFlights();
+    }
+    return;
+  }
+
+  if (!silentBg) {
+    flState.loading = true;
+    flState.err = '';
+    paused = Date.now() + 120000;
+    rFlights();
+  }
+
+  var s = document.createElement('script'), sep = CFG.URL.indexOf('?') < 0 ? '?' : '&';
+  var fn = '_fcb_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+  window[fn] = function(res){
+    delete window[fn];
+    if (s.parentNode) s.parentNode.removeChild(s);
+    if (!silentBg) flState.loading = false;
+    var norm = normalizeFlight(res);
+    if (!norm) {
+      if (!silentBg) {
+        flState.err = (res && res.error) ? res.error : 'Unable to fetch flight data';
+      }
+    } else {
+      if (!silentBg) flState.err = '';
+      if (targetIdx >= 0 && targetIdx < flState.list.length) {
+        var prevF = flState.list[targetIdx];
+        flState.list[targetIdx] = norm;
+        if (!silentBg) flState.sel = targetIdx;
+        handleFlightLandingTransition(prevF, norm, targetIdx);
+      } else {
+        flState.list.push(norm);
+        flState.sel = flState.list.length - 1;
+      }
+      if (!silentBg) flState.count = CFG.FLIGHT_ROTATE;
+    }
+    saveFlState();
+    rFlights();
+  };
+  s.onerror = function(){
+    delete window[fn];
+    if (s.parentNode) s.parentNode.removeChild(s);
+    if (!silentBg) {
+      flState.loading = false;
+      flState.err = 'Network error reaching Apps Script';
+      rFlights();
+    }
+  };
+  s.src = CFG.URL + sep + 'callback=' + fn + '&key=' + encodeURIComponent(CFG.KEY) +
+    '&flight=' + encodeURIComponent(clean) +
+    (dateIn ? '&date=' + encodeURIComponent(dateIn) : '') +
+    (forceFresh ? '&fresh=1' : '') + '&_=' + Date.now();
+  document.body.appendChild(s);
+}
+
+/* Background poll for active/scheduled flights so landing chime triggers automatically */
+function pollTrackedFlights(){
+  if (!CFG.KEY || !flState.list || !flState.list.length) return;
+  for (var i = 0; i < flState.list.length; i++) {
+    var item = normalizeFlight(flState.list[i]);
+    if (!item) continue;
+    var st = String(item.status || '').toLowerCase();
+    if (st === 'active' || st === 'scheduled' || st === 'unknown') {
+      addOrUpdateFlight(item.iata, item.date, i, true, true);
+    }
+  }
+}
+
+function selectFlight(idx, userTap){
+  if (!flState.list.length) return;
+  flState.sel = (idx + flState.list.length) % flState.list.length;
+  if (userTap) {
+    unlockAudio();
+    flState.count = CFG.FLIGHT_ROTATE;
+    paused = Date.now() + 120000;
+  }
+  saveFlState();
+  rFlights();
+}
+
+function removeFlight(idx){
+  if (idx < 0 || idx >= flState.list.length) return;
+  flState.list.splice(idx, 1);
+  if (flState.sel >= flState.list.length) {
+    flState.sel = Math.max(0, flState.list.length - 1);
+  }
+  flState.err = '';
+  saveFlState();
+  rFlights();
+}
+
+function toggleFlightAuto(){
+  flState.auto = !flState.auto;
+  flState.count = CFG.FLIGHT_ROTATE;
+  paused = Date.now() + 120000;
+  saveFlState();
+  rFlights();
+}
+
+function toggleFlightChime(){
+  flState.chime = !flState.chime;
+  paused = Date.now() + 120000;
+  saveFlState();
+  if (flState.chime) playLandingChime();
+  rFlights();
+}
+
+function rFlights(){
+  var el = $('flights');
+  if (!el) return;
+
+  var list = flState.list || [];
+  if (flState.sel >= list.length) flState.sel = Math.max(0, list.length - 1);
+  var rawF = list.length ? list[flState.sel] : null;
+  var f = rawF ? normalizeFlight(rawF) : null;
+
+  // 1. TOP HERO: LIVE FLIGHT PATH & MAP + TERMINAL/GATE/LANDING DETAILS
+  var h = '<div class="fl-wrap" id="fl-box"><div class="fl-hero">';
+  if (!f) {
+    h += '<div class="fl-hero-empty">' +
+      (flState.loading
+        ? 'Fetching live flight path & telemetry...'
+        : 'Add up to 5 flights below (e.g. <b>UA1422</b>, <b>DL405</b>, <b>AA100</b>).<br>Tap any saved flight card to highlight its live route & map here.') +
+    '</div>';
+  } else {
+    var dep = f.dep || {}, arr = f.arr || {};
+    var badge = flStatusBadge(f);
+    var landInfo = flLandingInfo(f);
+    var depBest = dep.actual || dep.est || dep.sched || '';
+    var arrBest = arr.actual || arr.est || arr.sched || '';
+    var depLbl = dep.actual ? 'Actual' : (dep.est && dep.est !== dep.sched ? 'Est.' : 'Sched.');
+    var arrLbl = arr.actual ? 'Landed' : (arr.est && arr.est !== arr.sched ? 'Est. Land' : 'Sched. Land');
+
+    h += '<div class="fl-htop">' +
+      '<div class="fl-hleft">' +
+        '<div class="fl-hnum">' + esc(f.iata) + '</div>' +
+        '<div class="fl-hal">' + esc(f.airline || '') + (f.date ? ' \u00B7 ' + esc(f.date) : '') +
+          (f.aircraft && f.aircraft.icao ? ' \u00B7 ' + esc(f.aircraft.icao) : '') + '</div>' +
+        '<span class="fl-hbadge ' + badge[1] + '">' + esc(badge[0]) + '</span>' +
+      '</div>' +
+      '<div class="fl-hctrl">' +
+        '<button type="button" class="fl-pillbtn' + (flState.chime ? ' on' : '') + '" id="fl-chime">' +
+          (flState.chime ? '\uD83D\uDD14 Chime On' : '\uD83D\uDD15 Muted') + '</button>' +
+        (list.length > 1
+          ? '<button type="button" class="fl-pillbtn' + (flState.auto ? ' on' : '') + '" id="fl-auto">' +
+              (flState.auto ? '\u21BB Auto ' + flState.count + 's' : '\u275A\u275A Pinned') + '</button>'
+          : '') +
+        '<button type="button" class="fl-pillbtn" id="fl-href">\u21BB Refresh</button>' +
+      '</div>' +
+    '</div>';
+
+    if (flState.landNotice) {
+      h += '<div class="fl-banner"><span>\u2708\uFE0F <b>LANDED:</b> ' + esc(flState.landNotice) + '</span>' +
+        '<button type="button" id="fl-bclose">\u00D7</button></div>';
+    }
+
+    h += '<div class="fl-hbody">' +
+      buildFlightMapSvg(f) +
+      '<div class="fl-det">' +
+        '<div class="fl-leg">' +
+          '<div class="fl-ltop">' +
+            '<div class="fl-liata">' + esc(dep.iata || '---') + '<small>' + esc(fmtIsoDate(depBest)) + '</small></div>' +
+            '<div class="fl-ltime">' + fmtIsoClock(depBest) + '<small>' + depLbl + (dep.delay > 0 ? ' (+' + dep.delay + 'm)' : '') + '</small></div>' +
+          '</div>' +
+          '<div class="fl-lboxes">' +
+            '<div class="fl-lbox"><b>Terminal</b><span>' + esc(dep.terminal || '\u2014') + '</span></div>' +
+            '<div class="fl-lbox"><b>Gate</b><span>' + esc(dep.gate || '\u2014') + '</span></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="fl-leg">' +
+          '<div class="fl-ltop">' +
+            '<div class="fl-liata">' + esc(arr.iata || '---') + '<small>' + esc(fmtIsoDate(arrBest)) + '</small></div>' +
+            '<div class="fl-ltime">' + fmtIsoClock(arrBest) + '<small>' + arrLbl + (arr.delay > 0 ? ' (+' + arr.delay + 'm)' : '') + '</small></div>' +
+          '</div>' +
+          '<div class="fl-landtag' + (landInfo.done ? '' : ' est') + '">' + esc(landInfo.hero) + '</div>' +
+          '<div class="fl-lboxes">' +
+            '<div class="fl-lbox"><b>Terminal</b><span>' + esc(arr.terminal || '\u2014') + '</span></div>' +
+            '<div class="fl-lbox"><b>Gate</b><span>' + esc(arr.gate || '\u2014') + '</span></div>' +
+            '<div class="fl-lbox"><b>Baggage</b><span>' + esc(arr.baggage || '\u2014') + '</span></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  h += '</div>';
+
+  // 2. INPUT BAR (ADD UP TO 5 FLIGHTS)
+  var full = list.length >= 5;
+  h += '<div class="fl-bar">' +
+    '<form class="fl-form" id="fl-form">' +
+      '<input class="fl-in" id="fl-iata" type="text" placeholder="Flight # (UA1422)" autocomplete="off" autocorrect="off" autocapitalize="characters">' +
+      '<input class="fl-dt" id="fl-date" type="date">' +
+      '<button class="fl-btn" type="submit"' + (flState.loading ? ' disabled' : '') + '>' +
+        (flState.loading ? 'Adding...' : (full ? 'Update Flight' : '+ Add Flight (' + list.length + '/5)')) +
+      '</button>' +
+    '</form>' +
+    '<div class="fl-hint' + (flState.err ? ' err' : '') + '">' +
+      (flState.err ? esc(flState.err) : 'Tap any flight below to view live map & landing time') +
+    '</div>' +
+  '</div>';
+
+  // 3. BOTTOM 5 SELECTABLE FLIGHT SLOTS
+  h += '<div class="fl-slots">';
+  for (var s = 0; s < 5; s++) {
+    var item = s < list.length ? normalizeFlight(list[s]) : null;
+    if (item) {
+      var idep = item.dep || {}, iarr = item.arr || {};
+      var sb = flStatusBadge(item);
+      var sland = flLandingInfo(item);
+      var dClock = fmtIsoClock(idep.actual || idep.est || idep.sched || '');
+      var aClock = fmtIsoClock(iarr.actual || iarr.est || iarr.sched || '');
+      h += '<div class="fl-slot' + (s === flState.sel ? ' sel' : '') + '" data-fs="' + s + '">' +
+        '<div class="fl-stop">' +
+          '<span class="fl-snum">' + esc(item.iata) + '</span>' +
+          '<div class="fl-sacts">' +
+            '<button type="button" class="fl-sact ref" data-fr="' + s + '" title="Refresh">\u21BB</button>' +
+            '<button type="button" class="fl-sact del" data-fd="' + s + '" title="Remove">\u00D7</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="fl-sroute">' + esc(idep.iata || '---') + ' \u2192 ' + esc(iarr.iata || '---') + '</div>' +
+        '<div class="fl-stimes">' + dClock + ' \u2013 ' + aClock + '</div>' +
+        '<div class="fl-sland' + (sland.done ? ' done' : '') + '">' + esc(sland.slot) + '</div>' +
+        '<div class="fl-sstat ' + sb[1] + '">' + esc(sb[0]) + '</div>' +
+      '</div>';
+    } else {
+      h += '<div class="fl-slot empty-slot">' +
+        '<div class="fl-sempty-t">Slot ' + (s + 1) + ' Empty</div>' +
+        '<div class="fl-sempty-s">Add flight above</div>' +
+      '</div>';
+    }
+  }
+  h += '</div></div>';
+
+  el.innerHTML = h;
+  bindFlightEvents();
+}
+
+function bindFlightEvents(){
+  var box = $('fl-box');
+  if (box) box.onclick = function(e){ e.stopPropagation(); unlockAudio(); paused = Date.now() + 120000; };
+
+  var bClose = $('fl-bclose');
+  if (bClose) {
+    bClose.onclick = function(e){
+      e.stopPropagation();
+      flState.landNotice = '';
+      rFlights();
+    };
+  }
+
+  var form = $('fl-form');
+  if (form) {
+    form.onsubmit = function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      unlockAudio();
+      var inp = $('fl-iata'), dt = $('fl-date');
+      var val = inp ? inp.value : '';
+      var dVal = dt ? dt.value : '';
+      if (inp) try { inp.blur(); } catch (err) {}
+      addOrUpdateFlight(val, dVal, -1, false, false);
+    };
+  }
+
+  var chimeBtn = $('fl-chime');
+  if (chimeBtn) {
+    chimeBtn.onclick = function(e){
+      e.stopPropagation();
+      toggleFlightChime();
+    };
+  }
+
+  var hrefBtn = $('fl-href');
+  if (hrefBtn) {
+    hrefBtn.onclick = function(e){
+      e.stopPropagation();
+      unlockAudio();
+      var cur = flState.list[flState.sel];
+      if (cur) addOrUpdateFlight(cur.iata, cur.date, flState.sel, true, false);
+    };
+  }
+
+  var autoBtn = $('fl-auto');
+  if (autoBtn) {
+    autoBtn.onclick = function(e){
+      e.stopPropagation();
+      toggleFlightAuto();
+    };
+  }
+
+  var slots = document.getElementsByClassName('fl-slot');
+  for (var i = 0; i < slots.length; i++) {
+    if (slots[i].hasAttribute('data-fs')) {
+      slots[i].onclick = function(e){
+        e.stopPropagation();
+        selectFlight(Number(this.getAttribute('data-fs')), true);
+      };
+    }
+  }
+
+  var rBtns = document.getElementsByClassName('fl-sact ref');
+  for (var r = 0; r < rBtns.length; r++) {
+    rBtns[r].onclick = function(e){
+      e.stopPropagation();
+      unlockAudio();
+      var idx = Number(this.getAttribute('data-fr'));
+      var item = flState.list[idx];
+      if (item) addOrUpdateFlight(item.iata, item.date, idx, true, false);
+    };
+  }
+
+  var dBtns = document.getElementsByClassName('fl-sact del');
+  for (var d = 0; d < dBtns.length; d++) {
+    dBtns[d].onclick = function(e){
+      e.stopPropagation();
+      removeFlight(Number(this.getAttribute('data-fd')));
+    };
+  }
+}
+
+/* ==================== 4. CALENDAR ==================== */
+var PAL = ['#a78bfa', '#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#fb923c'];
+function tf(ms){
+  var d = new Date(ms), H = d.getHours(), m = d.getMinutes();
+  return ((H % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + (H < 12 ? ' AM' : ' PM');
+}
+
+function rCal(){
+  var el = $('cal'), now = new Date(), cals = D.cals || [];
+  if (!D.gs) { el.innerHTML = '<div class="empty">Loading calendar</div>'; return; }
+  var todayKey = dKey(now);
+  if (!selDay) selDay = todayKey;
+
+  var g = new Date(D.gs), ev = (D.events || []).slice().sort(function(a, b){ return (b.a - a.a) || (a.s - b.s); });
+  function on(a, b){ var r = []; for (var j = 0; j < ev.length; j++) if (ev[j].s < b && ev[j].e > a) r.push(ev[j]); return r; }
+
+  var tm0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime(), pill = '';
+  for (var u = 0; u < ev.length; u++) if (ev[u].a && ev[u].s >= tm0) { pill = '<span class="pill">In ' + Math.round((ev[u].s - tm0) / 86400000 + 1) + 'd \u00B7 ' + esc(ev[u].t) + '</span>'; break; }
+
+  var h = '<div class="cal2"><div class="month"><div class="mt">' + MON[now.getMonth()] + ' ' + now.getFullYear() + pill + '</div><div class="wk hd">';
+  for (var i = 0; i < 7; i++) h += '<div>' + DAYS[(g.getDay() + i) % 7].slice(0, 3).toUpperCase() + '</div>';
+  h += '</div>';
+
+  for (var r = 0; r < 6; r++) {
+    h += '<div class="wk">';
+    for (var c = 0; c < 7; c++) {
+      var d0 = new Date(g.getFullYear(), g.getMonth(), g.getDate() + r * 7 + c), a = d0.getTime();
+      var b = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + 1).getTime();
+      var k = dKey(d0);
+      var isT = k === todayKey;
+      var isSel = k === selDay;
+      var L = on(a, b), show = L.length > 3 ? 2 : L.length;
+      h += '<div class="cell' + (d0.getMonth() !== now.getMonth() ? ' dim' : '') + (isT ? ' today' : '') + (isSel ? ' sel' : '') + '" data-dk="' + k + '"><span class="dn">' + d0.getDate() + '</span>';
+      for (var j = 0; j < show; j++) h += '<div class="chip" style="border-color:' + PAL[L[j].k % 6] + '">' + esc(L[j].t) + '</div>';
+      if (L.length > show) h += '<div class="more">+' + (L.length - show) + ' more</div>';
+      h += '</div>';
+    }
+    h += '</div>';
+  }
+
+  var sd = parseKey(selDay);
+  var isSelToday = selDay === todayKey;
+  var s0 = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate()).getTime();
+  var T = on(s0, new Date(sd.getFullYear(), sd.getMonth(), sd.getDate() + 1).getTime());
+
+  h += '</div><div class="side" id="cal-side">' +
+    '<div class="sd-row"><div class="sd">' + DAYS[sd.getDay()].toUpperCase() + (isSelToday ? ' \u00B7 TODAY' : '') + '</div>' +
+      (!isSelToday ? '<button class="sd-today" id="cal-today-btn">Today</button>' : '') +
+    '</div>' +
+    '<div class="sdate">' + MON[sd.getMonth()].slice(0, 3) + ' ' + sd.getDate() + ', ' + sd.getFullYear() + '</div>' +
+    '<div class="scnt">' + T.length + (T.length === 1 ? ' event' : ' events') + '</div>' +
+    '<div class="evs">';
+
+  if (!T.length) {
+    h += '<div class="more" style="margin-top:20px">No events scheduled</div>';
+  } else {
+    for (var q = 0; q < T.length; q++) {
+      var e = T[q];
+      h += '<div class="te" style="border-color:' + PAL[e.k % 6] + '"><small>' + (!e.a && e.s <= Date.now() && Date.now() < e.e ? '<b class="nw">NOW</b> ' : '') + (e.a ? 'All day' : tf(e.s) + ' \u2013 ' + tf(e.e)) +
+        (cals[e.k] ? ' \u00B7 ' + esc(cals[e.k]) : '') + '</small>' + esc(e.t) + '</div>';
+    }
+  }
+
+  h += '</div><div class="lg">';
+  for (var z = 0; z < cals.length && z < 6; z++) h += '<div><i style="background:' + PAL[z] + '"></i>' + esc(cals[z]) + '</div>';
+  el.innerHTML = h + '</div></div></div>';
+
+  var cells = el.getElementsByClassName('cell');
+  for (i = 0; i < cells.length; i++) {
+    cells[i].onclick = function(e){
+      e.stopPropagation();
+      selDay = this.getAttribute('data-dk');
+      paused = Date.now() + 60000;
+      rCal();
+    };
+  }
+  var sideBox = $('cal-side');
+  if (sideBox) sideBox.onclick = function(e){ e.stopPropagation(); };
+  var tBtn = $('cal-today-btn');
+  if (tBtn) tBtn.onclick = function(e){
+    e.stopPropagation();
+    selDay = dKey(new Date());
+    paused = Date.now() + 60000;
+    rCal();
+  };
+}
+
+/* ==================== 5. NEWS ==================== */
+var COL_PAL = ['#fb923c', '#38bdf8', '#34d399', '#a78bfa', '#e8b04a', '#f472b6'];
+
+function agoStr(pub){
+  if (!pub) return '';
+  var ms = Date.now() - new Date(pub).getTime();
+  if (isNaN(ms) || ms < 0) return '';
+  var m = Math.floor(ms / 60000);
+  if (m < 60) return Math.max(1, m) + 'm ago';
+  var hr = Math.floor(m / 60);
+  if (hr < 24) return hr + 'h ago';
+  return Math.floor(hr / 24) + 'd ago';
+}
+
+function rNews(){
+  var s = D.news, el = $('news'), now = new Date(), i, j;
+  if (!s || !s.length) { el.innerHTML = '<div class="empty">News unavailable</div>'; return; }
+
+  var h = '<div class="nhd"><div><h2>Headlines<span>' + MON[now.getMonth()] + ' ' + now.getDate() + '</span></h2></div>' +
+    '<small>Tap headline to open in Safari \u00B7 Swipe columns</small></div><div class="ncols" id="ncols-box">';
+
+  for (i = 0; i < s.length; i++) {
+    var sec = s[i], col = COL_PAL[i % COL_PAL.length];
+    var ini = (sec.n || 'N').charAt(0).toUpperCase();
+    h += '<div class="ncol">' +
+      '<div class="ncol-bar" style="background:' + col + '"></div>' +
+      '<div class="ncol-top"><div class="ncol-ico" style="background:' + col + '">' + esc(ini) + '</div><div class="ncol-name">' + esc(sec.n) + '</div></div>' +
+      '<div class="ncol-list">';
+    if (!sec.i || !sec.i.length) {
+      h += '<div class="more" style="padding-top:12px">No recent headlines</div>';
+    } else {
+      for (j = 0; j < sec.i.length; j++) {
+        var it = sec.i[j], ago = agoStr(it.d);
+        var hasUrl = it.l && /^https?:\/\//i.test(it.l);
+        var meta = (ago ? ago + (it.s ? ' \u00A0' : '') : '') + (it.s ? esc(it.s) : '') + (hasUrl ? ' <b>\u2197</b>' : '');
+        if (hasUrl) {
+          h += '<a class="nitem" href="' + escAttr(it.l) + '" target="_blank" rel="noopener">' +
+            '<div class="nitem-t">' + esc(it.t) + '</div>' +
+            '<div class="nitem-m">' + meta + '</div></a>';
+        } else {
+          h += '<div class="nitem">' +
+            '<div class="nitem-t">' + esc(it.t) + '</div>' +
+            '<div class="nitem-m">' + meta + '</div></div>';
+        }
+      }
+    }
+    h += '</div></div>';
+  }
+  el.innerHTML = h + '</div>';
+
+  var box = $('ncols-box');
+  if (box) box.onclick = function(e){ e.stopPropagation(); paused = Date.now() + 60000; };
+  var links = el.getElementsByTagName('a');
+  for (i = 0; i < links.length; i++) {
+    links[i].onclick = function(e){
+      e.stopPropagation();
+      paused = Date.now() + 60000;
+    };
+  }
+}
+
+/* ==================== 6. PHOTOS & SLIDESHOW ==================== */
+function rPhoto(){
+  var el = $('photo'), P = D.photos || [];
+  if (!P.length) {
+    el.innerHTML = '<div class="empty">' + esc(D.photoErr || 'No photos yet (check PHOTO_ALBUM_URL & redeploy Code.gs)') + '</div>';
+    return;
+  }
+  pi = (pi + 1) % P.length;
+  var a = P[pi], us = [a.u], k, q, html = '', im = new Image();
+  if (a.h > a.w) {
+    for (k = 1; k < P.length; k++) {
+      q = P[(pi + k) % P.length];
+      if (q.h > q.w) { us.push(q.u); pi = (pi + k) % P.length; break; }
+    }
+  }
+  for (k = 0; k < us.length; k++) {
+    html += '<div class="ph" style="background-image:url(\'' + escAttr(us[k]) + '\')"></div>';
+  }
+  im.onload = function(){ el.innerHTML = html; };
+  im.onerror = function(){
+    el.innerHTML = '<div class="empty">Photo blocked by browser:<br><small style="font-size:14px;word-break:break-all">' + esc(us[0]) + '</small></div>';
+  };
+  im.src = us[0];
+}
+
+function render(){
+  rWeather(); rStocks(); rFlights(); rNews(); rCal();
+}
+
+var SEQ = ['weather', 'photo', 'stocks', 'photo', 'flights', 'photo', 'news', 'photo', 'cal', 'photo'];
+var RAIL = [['weather', 'Weather'], ['stocks', 'Stocks'], ['flights', 'Flights'], ['news', 'News'], ['cal', 'Calendar'], ['photo', 'Photos']];
+var seq = 0, paused = 0, wake = 0, night = false, lastMin = -1;
+
+function sky(){
+  var H = new Date().getHours();
+  return H >= 5 && H < 7 ? 'dawn' : H >= 7 && H < 17 ? 'day' : H >= 17 && H < 20 ? 'dusk' : 'night';
+}
+
+function show(n, manual){
+  var i, id;
+  seq = (n + SEQ.length) % SEQ.length; id = SEQ[seq];
+  if (id === 'photo' && !manual && !(D.photos && D.photos.length)) return show(seq + 1, false);
+  var s = document.getElementsByClassName('slide'), b = $('rail').children;
+  for (i = 0; i < s.length; i++) s[i].className = 'slide' + (s[i].id === id ? ' on' : '');
+  for (i = 0; i < b.length; i++) b[i].className = RAIL[i][0] === id ? 'on' : '';
+  document.body.className = id === 'weather' ? sky() : '';
+  var wloc = $('wloc');
+  if (wloc) wloc.style.display = (id === 'weather') ? 'block' : 'none';
+  if (id === 'weather') { wDay = 0; rWeather(); }
+  if (id === 'flights') rFlights();
+  if (id === 'photo') rPhoto();
+  if (id === 'cal') { selDay = dKey(new Date()); rCal(); }
+  clearTimeout(timer);
+  timer = setTimeout(next, CFG.ROTATE * 1000);
+}
+function next(){ if (Date.now() < paused) timer = setTimeout(next, 5000); else show(seq + 1, false); }
+function jump(id){ unlockAudio(); paused = Date.now() + 60000; show(SEQ.indexOf(id), true); }
+
+function updateStatus(){
+  var el = $('st');
+  if (!el || !lastLoad) return;
+  var mins = Math.floor((Date.now() - lastLoad) / 60000);
+  el.style.color = '#8b9bb0';
+  el.textContent = (mins < 1 ? 'Updated just now' : 'Updated ' + mins + 'm ago') + ' \u21BB';
+}
+
+function load(forceFresh){
+  loadWeatherDirect();
+  var el = $('st');
+  if (!CFG.KEY) {
+    if (el) { el.style.color = '#e8b04a'; el.textContent = 'Enter password'; }
+    openAuth();
+    return;
+  }
+  if (el) { el.style.color = '#e8b04a'; el.textContent = 'Updating...'; }
+  var s = document.createElement('script'), sep = CFG.URL.indexOf('?') < 0 ? '?' : '&';
+  window.__cb = function(data){
+    if (data && data.error === 'unauthorized') {
+      if (el) { el.style.color = '#ef7b6e'; el.textContent = 'Wrong password'; }
+      openAuth('Wrong password (or SECRET_KEY is still CHANGE_ME)');
+      return;
+    }
+    var oldW = D && D.weather;
+    var oldErr = D && D.wErr;
+    var oldC = D && D.cities;
+    D = data || {};
+    if (!D.weather && oldW) { D.weather = oldW; D.wErr = ''; }
+    else if (D.weather && oldW && D.weather.aqi == null && oldW.aqi != null) {
+      D.weather.aqi = oldW.aqi;
+      D.weather.pm25 = oldW.pm25;
+      D.weather.daily_aqi = oldW.daily_aqi;
+    } else if (!D.weather && !D.wErr && oldErr) {
+      D.wErr = oldErr;
+    }
+    if ((!D.cities || !D.cities.length) && oldC && oldC.length) D.cities = oldC;
+    if (!D.city) D.city = CFG.CITY;
+    lastLoad = Date.now();
+    try { localStorage.setItem('d', JSON.stringify(D)); } catch (e) {}
+    render();
+    if (SEQ[seq] === 'photo') rPhoto();
+    updateStatus();
+  };
+  s.onload = function(){ if (s.parentNode) document.body.removeChild(s); };
+  s.onerror = function(){
+    if (s.parentNode) document.body.removeChild(s);
+    if (el) { el.style.color = '#ef7b6e'; el.textContent = 'Script URL unreachable (tap to check key)'; }
+  };
+  s.src = CFG.URL + sep + 'callback=__cb&key=' + encodeURIComponent(CFG.KEY) +
+    (forceFresh ? '&fresh=1' : '') + '&_=' + new Date().getTime();
+  document.body.appendChild(s);
+}
+
+function pd(s){
+  if (!s || s.indexOf('T') < 0) return new Date();
+  var p = s.split('T'), d = p[0].split('-'), t = p[1].split(':');
+  return new Date(d[0], d[1] - 1, d[2], t[0], t[1]);
+}
+
+function nightInfo(n){
+  var w = D.weather, h = DAYS[n.getDay()] + ', ' + MON[n.getMonth()] + ' ' + n.getDate(), r = '';
+  if (w && w.daily && w.daily.sunrise && w.daily.sunrise.length) {
+    var sr = pd(w.daily.sunrise[0]);
+    if (sr < n && w.daily.sunrise[1]) sr = pd(w.daily.sunrise[1]);
+    var mins = Math.max(0, Math.round((sr - n) / 60000));
+    h += '<br>' + Math.round(w.current.temperature_2m) + '\u00B0 ' + wx(w.current.weather_code)[0];
+    r = 'Sunrise in ' + Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm';
+  }
+  $('nd').innerHTML = h; $('nx').textContent = r;
+  $('nw').style.marginLeft = ((n.getMinutes() % 7) - 3) * 5 + 'px';
+  $('nw').style.marginTop = ((n.getMinutes() % 5) - 2) * 5 + 'px';
+}
+
+function nightTick(){
+  if (!night) return;
+  var n = new Date(), s = n.getSeconds(), m = n.getMinutes() + s / 60, H = (n.getHours() % 12) + m / 60;
+  $('hh').setAttribute('transform', 'rotate(' + H * 30 + ')');
+  $('mh').setAttribute('transform', 'rotate(' + m * 6 + ')');
+  $('sh').setAttribute('transform', 'rotate(' + s * 6 + ')');
+}
+
+function tick(){
+  var n = new Date(), H = n.getHours(), m = n.getMinutes();
+  $('clock').innerHTML = ((H % 12) || 12) + ':' + (m < 10 ? '0' : '') + m + '<small>' + (H < 12 ? 'AM' : 'PM') + '</small>';
+  $('date').textContent = DAYS[n.getDay()] + ', ' + MON[n.getMonth()] + ' ' + n.getDate();
+  updateStatus();
+  night = (H >= 23 || H < 7) && Date.now() > wake;
+  $('night').style.display = night ? 'block' : 'none';
+  if (night) { nightInfo(n); nightTick(); }
+  if (m !== lastMin) {
+    lastMin = m;
+    if (D && D.weather) rWeather();
+    if (SEQ[seq] === 'flights' && flState.list && flState.list.length) rFlights();
+  }
+  var key = 'r' + n.getDate();
+  if (H === 3 && m === 30 && window.name !== key) { window.name = key; location.reload(); }
+}
+
+(function init(){
+  var i, h = '', d = '<svg viewBox="-100 -100 200 200" width="400" height="400"><circle r="96" fill="none" stroke="#2b3a52" stroke-width="2"/>';
+  for (i = 0; i < RAIL.length; i++) h += '<button data-id="' + RAIL[i][0] + '">' + RAIL[i][1] + '</button>';
+  $('rail').innerHTML = h;
+  var b = $('rail').children;
+  for (i = 0; i < b.length; i++) b[i].onclick = function(e){ e.stopPropagation(); jump(this.getAttribute('data-id')); };
+  for (i = 0; i < 12; i++) d += '<line y1="-88" y2="-78" stroke="#7f8da3" stroke-width="2" transform="rotate(' + i * 30 + ')"/>';
+  d += '<line id="hh" y2="-48" stroke="#cfd6e2" stroke-width="5" stroke-linecap="round"/><line id="mh" y2="-72" stroke="#cfd6e2" stroke-width="3" stroke-linecap="round"/>' +
+    '<line id="sh" y1="12" y2="-82" stroke="#e8b04a" stroke-width="1.5"/></svg>';
+  $('dial').innerHTML = d;
+  var authOverlay = $('auth'), authForm = $('auth-form');
+  if (authOverlay) authOverlay.onclick = function(e){ e.stopPropagation(); };
+  if (authForm) authForm.onsubmit = function(e){ e.preventDefault(); saveAuth(); };
+  var stEl = $('st');
+  if (stEl) stEl.onclick = function(e){
+    e.stopPropagation();
+    unlockAudio();
+    if (CFG.KEY) load(true);
+    else openAuth('');
+  };
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && Date.now() - lastLoad > 120000) load(false);
+  });
+  document.body.onclick = function(){ unlockAudio(); if (night) { wake = Date.now() + 300000; tick(); return; } show(seq + 1, false); };
+  var y0 = 0, x0 = 0;
+  document.body.ontouchstart = function(e){ unlockAudio(); y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; };
+  document.body.ontouchend = function(e){
+    var t = e.changedTouches[0], dy = t.clientY - y0;
+    if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(t.clientX - x0)) { paused = Date.now() + 60000; show(seq + (dy < 0 ? 1 : -1), false); }
+  };
+  D = { city: CFG.CITY, weather: null, wErr: '', cities: [], stocks: null, events: [], photos: [], photoErr: '' };
+  try { var c = localStorage.getItem('d'); if (c) D = JSON.parse(c); } catch (e) {}
+  loadFlState();
+  loadKey();
+  tick(); setInterval(tick, 10000); setInterval(nightTick, 1000);
+  setInterval(function(){
+    if (SEQ[seq] === 'stocks' && sAuto && D && D.stocks && D.stocks.length > 1) {
+      sCount--;
+      if (sCount <= 0) {
+        sCount = CFG.STOCK_ROTATE;
+        pickStock(sIdx + 1, false);
+      } else {
+        var btn = $('s-auto');
+        if (btn) btn.textContent = '\u21BB Auto ' + sCount + 's';
+      }
+    }
+    if (SEQ[seq] === 'flights' && flState.auto && flState.list && flState.list.length > 1) {
+      flState.count--;
+      if (flState.count <= 0) {
+        flState.count = CFG.FLIGHT_ROTATE;
+        selectFlight(flState.sel + 1, false);
+      } else {
+        var fbtn = $('fl-auto');
+        if (fbtn) fbtn.textContent = '\u21BB Auto ' + flState.count + 's';
+      }
+    }
+  }, 1000);
+  render(); show(0, false);
+  if (!CFG.KEY) { loadWeatherDirect(); openAuth(); }
+  else load(true);
+  setInterval(function(){ load(false); }, CFG.REFRESH * 60000);
+  setInterval(pollTrackedFlights, CFG.FLIGHT_POLL_MIN * 60000);
+})();
+</script>
+</body>
+</html>
