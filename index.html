@@ -369,6 +369,27 @@ function pad2(n){ return n < 10 ? '0' + n : String(n); }
 function dKey(d){ return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
 function parseKey(k){ var p = k.split('-'); return new Date(Number(p[0]), Number(p[1]), Number(p[2])); }
 
+/* Safari 9 safe ISO / AeroDataBox timestamp parser ("2026-12-13 14:30-08:00" or "2026-12-13T14:30:00Z") */
+function parseIsoMs(str){
+  if (!str) return NaN;
+  var s = String(str).replace(' ', 'T');
+  var ms = Date.parse(s);
+  if (!isNaN(ms)) return ms;
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:?\d{2})?/);
+  if (!m) return NaN;
+  var yr = Number(m[1]), mo = Number(m[2]) - 1, dy = Number(m[3]);
+  var hr = Number(m[4]), mn = Number(m[5]), sc = Number(m[6] || 0);
+  var tz = m[7] || '';
+  if (!tz) return new Date(yr, mo, dy, hr, mn, sc).getTime();
+  var utc = Date.UTC(yr, mo, dy, hr, mn, sc);
+  if (tz === 'Z') return utc;
+  var sign = tz.charAt(0) === '-' ? -1 : 1;
+  var cleanTz = tz.slice(1).replace(':', '');
+  var offH = Number(cleanTz.slice(0, 2)) || 0;
+  var offM = Number(cleanTz.slice(2, 4)) || 0;
+  return utc - sign * (offH * 3600000 + offM * 60000);
+}
+
 /* Unlock & play Web Audio landing chime (Safari 9+ compatible) */
 function unlockAudio(){
   try {
@@ -387,7 +408,6 @@ function playLandingChime(){
     unlockAudio();
     if (!audioCtx) return;
     var now = audioCtx.currentTime;
-    // Pleasant airline-style 4-note ascending chime (C5, E5, G5, C6)
     var notes = [523.25, 659.25, 783.99, 1046.50];
     var step = 0.22;
     for (var i = 0; i < notes.length; i++) {
@@ -1189,6 +1209,7 @@ function normalizeFlight(raw){
     airlineIata: String(raw.airlineIata || ''),
     date: String(raw.date || ''),
     status: String(raw.status || 'unknown'),
+    source: String(raw.source || ''),
     dep: {
       airport: dep.airport || '',
       iata: dep.iata || '',
@@ -1308,7 +1329,7 @@ function flLandingInfo(f){
       slot: 'Landed ' + clock
     };
   }
-  var ms = best ? new Date(best).getTime() : NaN;
+  var ms = parseIsoMs(best);
   var rel = '';
   if (!isNaN(ms)) {
     var mins = Math.round((ms - Date.now()) / 60000);
@@ -1329,8 +1350,8 @@ function flProgressPct(f){
   var st = String((f && f.status) || '').toLowerCase();
   if (st === 'landed') return 100;
   if (st !== 'active') return 0;
-  var d0 = new Date(dep.actual || dep.est || dep.sched || '').getTime();
-  var d1 = new Date(arr.est || arr.sched || '').getTime();
+  var d0 = parseIsoMs(dep.actual || dep.est || dep.sched || '');
+  var d1 = parseIsoMs(arr.est || arr.sched || '');
   if (!isNaN(d0) && !isNaN(d1) && d1 > d0) {
     var pct = Math.round((Date.now() - d0) / (d1 - d0) * 100);
     return Math.max(8, Math.min(94, pct));
@@ -1693,7 +1714,8 @@ function rFlights(){
       '<div class="fl-hleft">' +
         '<div class="fl-hnum">' + esc(f.iata) + '</div>' +
         '<div class="fl-hal">' + esc(f.airline || '') + (f.date ? ' \u00B7 ' + esc(f.date) : '') +
-          (f.aircraft && f.aircraft.icao ? ' \u00B7 ' + esc(f.aircraft.icao) : '') + '</div>' +
+          (f.aircraft && f.aircraft.icao ? ' \u00B7 ' + esc(f.aircraft.icao) : '') +
+          (f.source ? ' \u00B7 ' + esc(f.source) : '') + '</div>' +
         '<span class="fl-hbadge ' + badge[1] + '">' + esc(badge[0]) + '</span>' +
       '</div>' +
       '<div class="fl-hctrl">' +
@@ -1963,7 +1985,7 @@ function rCal(){
   };
 }
 
-/* ==================== 5. NEWS ==================== */
+/* ==================== 5. NEWS (OC FILTERED OUT) ==================== */
 var COL_PAL = ['#fb923c', '#38bdf8', '#34d399', '#a78bfa', '#e8b04a', '#f472b6'];
 
 function agoStr(pub){
@@ -1978,8 +2000,14 @@ function agoStr(pub){
 }
 
 function rNews(){
-  var s = D.news, el = $('news'), now = new Date(), i, j;
-  if (!s || !s.length) { el.innerHTML = '<div class="empty">News unavailable</div>'; return; }
+  var rawNews = D.news || [], s = [], el = $('news'), now = new Date(), i, j;
+  for (i = 0; i < rawNews.length; i++) {
+    var titleLow = String(rawNews[i].n || '').toLowerCase();
+    if (titleLow.indexOf('orange county') === -1 && titleLow !== 'oc') {
+      s.push(rawNews[i]);
+    }
+  }
+  if (!s.length) { el.innerHTML = '<div class="empty">News unavailable</div>'; return; }
 
   var h = '<div class="nhd"><div><h2>Headlines<span>' + MON[now.getMonth()] + ' ' + now.getDate() + '</span></h2></div>' +
     '<small>Tap headline to open in Safari \u00B7 Swipe columns</small></div><div class="ncols" id="ncols-box">';
