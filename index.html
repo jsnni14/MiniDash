@@ -1481,7 +1481,7 @@ function buildFlightMapSvg(f){
   if (hasLive) {
     planeLat = lv.lat;
     planeLon = lv.lon;
-    headingDeg = lv.dir != null ? lv.dir : 90;
+        headingDeg = lv.dir != null ? lv.dir : Math.atan2(Number(projX(lon2)) - Number(projX(planeLon)), -(Number(projY(lat2)) - Number(projY(planeLat)))) * 180 / Math.PI;
     var flownPoly = [projX(lon1) + ',' + projY(lat1)];
     for (k = 1; k <= cutIdx; k++) {
       flownPoly.push(projX(pts[k].lon) + ',' + projY(pts[k].lat));
