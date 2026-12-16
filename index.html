@@ -129,7 +129,7 @@ html,body{height:100%;background:#101722;color:#f2ede4;font-family:-apple-system
 .sh-axis{display:flex;justify-content:space-between;font-size:11px;color:#7f8da3;padding-top:4px}
 
 .scards{display:flex;flex-wrap:wrap;margin-right:-8px}
-.scard{width:15.8%;margin:0 8px 8px 0;padding:7px 9px;background:#18222f;border-radius:8px;height:86px;border:1px solid #243349;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.scard{width:calc(16.6% - 8px);margin:0 8px 8px 0;padding:7px 9px;background:#18222f;border-radius:8px;height:86px;border:1px solid #243349;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
 .scard.sel{background:#213044;border-color:#5fd0a0;box-shadow:inset 0 0 0 1px #5fd0a0}
 .sc-top{display:flex;justify-content:space-between;align-items:flex-start}
 .sc-sym{font-size:13.5px;font-weight:600;color:#f2ede4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:76px}
@@ -164,8 +164,8 @@ html,body{height:100%;background:#101722;color:#f2ede4;font-family:-apple-system
 .fl-banner button{background:transparent;border:0;color:#9aa8bd;font-size:16px;font-weight:700;cursor:pointer;padding:0 4px}
 
 .fl-hbody{display:flex;flex:1;min-height:0}
-.fl-mapbox{flex:1.45;background:#0d141f;border:1px solid #243349;border-radius:9px;margin-right:12px;position:relative;overflow:hidden;display:flex;flex-direction:column}
-.fl-mapbox svg{width:100%;height:100%;display:block}
+.fl-mapbox{flex:1.45;background:#0d141f;border:1px solid #243349;border-radius:9px;margin-right:12px;position:relative;overflow:hidden;min-height:200px}
+.fl-mapbox svg{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
 .fl-mapov{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;font-size:11px;color:#9aa8bd;background:rgba(13,20,31,.82);padding:4px 9px;border-radius:6px;border:1px solid rgba(255,255,255,.07)}
 .fl-mapov b{color:#38bdf8;font-weight:600}
 
@@ -341,11 +341,11 @@ var CFG = {
   STOCK_ROTATE: 8,
   FLIGHT_ROTATE: 8,
   FLIGHT_POLL_MIN: 5,
-  REFRESH: 10
+  REFRESH: 60
 };
 var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-var D = null, pi = -1, timer = null, lastLoad = 0;
+var D = null, pi = -1, timer = null, lastLoad = 0; var lastTry = 0;
 var wDay = 0;
 var sIdx = 0, sAuto = true, sCount = CFG.STOCK_ROTATE, sRange = '1D', sCache = {};
 var selDay = '';
@@ -2124,6 +2124,7 @@ function updateStatus(){
 }
 
 function load(forceFresh){
+  lastTry = Date.now();
   loadWeatherDirect();
   var el = $('st');
   if (!CFG.KEY) {
@@ -2210,6 +2211,7 @@ function tick(){
     if (D && D.weather) rWeather();
     if (SEQ[seq] === 'flights' && flState.list && flState.list.length) rFlights();
   }
+  if (CFG.KEY && Date.now() - lastTry > (CFG.REFRESH + 1) * 60000) load(false);
   var key = 'r' + n.getDate();
   if (H === 3 && m === 30 && window.name !== key) { window.name = key; location.reload(); }
 }
@@ -2275,6 +2277,7 @@ function tick(){
   if (!CFG.KEY) { loadWeatherDirect(); openAuth(); }
   else load(true);
   setInterval(function(){ load(false); }, CFG.REFRESH * 60000);
+  setInterval(function(){ if (Date.now() >= paused) location.reload(); }, 3600000);
   setInterval(pollTrackedFlights, CFG.FLIGHT_POLL_MIN * 60000);
 })();
 </script>
