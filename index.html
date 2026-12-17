@@ -373,9 +373,20 @@ var flState = {
 var audioCtx = null;
 
 function $(i){ return document.getElementById(i); }
-function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
-function escAttr(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function esc(s){ return String(s).replace(/&/g,'&').replace(/</g,'<'); }
+function escAttr(s){ return String(s).replace(/&/g,'&').replace(/"/g,'"').replace(/</g,'<'); }
 function pad2(n){ return n < 10 ? '0' + n : String(n); }
+function localYMD(d){
+  d = d || new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function fmtUpdatedAgo(ts){
+  if (!ts) return '';
+  var mins = Math.floor((Date.now() - ts) / 60000);
+  if (mins < 1) return 'Updated just now';
+  if (mins < 60) return 'Updated ' + mins + 'm ago';
+  return 'Updated ' + Math.floor(mins / 60) + 'h ago';
+}
 function dKey(d){ return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
 function parseKey(k){ var p = k.split('-'); return new Date(Number(p[0]), Number(p[1]), Number(p[2])); }
 
@@ -634,7 +645,7 @@ function loadWeatherNwsBrowser(prevErr){
 
 function loadAirQualityDirect(q){
   var aqUrl = 'https://air-quality-api.open-meteo.com/v1/air-quality?' + q +
-    '&current=us_aqi,pm2_5&hourly=us_aqi&timezone=auto&forecast_days=5';
+    '¤t=us_aqi,pm2_5&hourly=us_aqi&timezone=auto&forecast_days=5';
   getJson(aqUrl, null, function(aqErr, aq){
     if (aqErr || !aq || !aq.current || !D.weather) return;
     D.weather.aqi = aq.current.us_aqi;
@@ -660,7 +671,7 @@ function loadAirQualityDirect(q){
 function loadWeatherDirect(){
   var q = 'latitude=' + CFG.LAT + '&longitude=' + CFG.LON;
   var fUrl = 'https://api.open-meteo.com/v1/forecast?' + q +
-    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,precipitation' +
+    '¤t=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,precipitation' +
     '&hourly=temperature_2m,weather_code,precipitation_probability,relative_humidity_2m,wind_speed_10m,uv_index' +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max' +
     '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=5';
@@ -715,7 +726,7 @@ function loadWeatherDirect(){
   function fetchCity(idx){
     var c = list[idx];
     var cUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon +
-      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code' +
+      '¤t=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code' +
       '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
       '&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=1';
     getJson(cUrl, null, function(err, j){
@@ -794,6 +805,7 @@ function uvLabel(u){
 
 /* ==================== 1. WEATHER ==================== */
 function rWeather(){
+  if (wDay !== 0 && Date.now() < paused) return;
   var w = D.weather, el = $('weather'), i;
   if (!w || !w.current) {
     el.innerHTML = '<div class="empty">' + (D.wErr ? 'Weather error: ' + esc(D.wErr) : 'Loading weather...') + '</div>';
@@ -916,7 +928,7 @@ function rWeather(){
     : (d.relative_humidity_2m_mean && d.relative_humidity_2m_mean[wDay] != null ? Math.round(d.relative_humidity_2m_mean[wDay]) + '%' : '\u2014');
 
   h += '<div class="w-box w-cond">' +
-      '<div class="w-bhd"><span>Air &amp; Conditions</span><span>' + (isToday ? 'Now' : DAYS[selDateObj.getDay()].slice(0, 3)) + '</span></div>' +
+      '<div class="w-bhd"><span>Air & Conditions</span><span>' + (isToday ? 'Now' : DAYS[selDateObj.getDay()].slice(0, 3)) + '</span></div>' +
       '<div class="ac-top">' +
         '<div class="ac-col">' +
           '<div class="ac-lbl">Air Quality (US AQI)</div>' +
@@ -1260,7 +1272,8 @@ function normalizeFlight(raw){
       ground: !!lv.ground,
       updated: lv.updated || ''
     } : null,
-    fetchedAt: raw.fetchedAt || Date.now()
+    fetchedAt: raw.fetchedAt || Date.now(),
+    savedAt: raw.savedAt || raw.fetchedAt || Date.now()
   };
 }
 
@@ -1605,6 +1618,9 @@ function addOrUpdateFlight(iataIn, dateIn, replaceIdx, forceFresh, silentBg){
     delete window[fn];
     if (s.parentNode) s.parentNode.removeChild(s);
     if (!silentBg) flState.loading = false;
+    if (res && !res.error && res.iata) {
+      res.savedAt = Date.now();
+    }
     var norm = normalizeFlight(res);
     if (!norm) {
       if (!silentBg) {
@@ -1614,7 +1630,11 @@ function addOrUpdateFlight(iataIn, dateIn, replaceIdx, forceFresh, silentBg){
               : 'Unable to fetch flight data');
       }
     } else {
-      if (!silentBg) flState.err = '';
+      if (!silentBg) {
+        flState.err = '';
+        var flIataEl = $('fl-iata');
+        if (flIataEl) flIataEl.value = '';
+      }
       if (targetIdx >= 0 && targetIdx < flState.list.length) {
         var prevF = flState.list[targetIdx];
         flState.list[targetIdx] = norm;
@@ -1713,8 +1733,8 @@ function rFlights(){
   if (!f) {
     h += '<div class="fl-hero-empty">' +
       (flState.loading
-        ? 'Fetching live flight path &amp; telemetry...'
-        : 'Add up to 5 flights below (e.g. <b>UA1422</b>, <b>DL405</b>, <b>AA100</b>).<br>Tap any saved flight card to highlight its live route &amp; map here.') +
+        ? 'Fetching live flight path & telemetry...'
+        : 'Add up to 5 flights below (e.g. <b>UA1422</b>, <b>DL405</b>, <b>AA100</b>).<br>Tap any saved flight card to highlight its live route & map here.') +
     '</div>';
   } else {
     var dep = f.dep || {}, arr = f.arr || {};
@@ -1724,13 +1744,15 @@ function rFlights(){
     var arrBest = arr.actual || arr.est || arr.sched || '';
     var depLbl = dep.actual ? 'Actual' : (dep.est && dep.est !== dep.sched ? 'Est.' : 'Sched.');
     var arrLbl = arr.actual ? 'Landed' : (arr.est && arr.est !== arr.sched ? 'Est. Land' : 'Sched. Land');
+    var updTxt = fmtUpdatedAgo(f.savedAt || f.fetchedAt);
 
     h += '<div class="fl-htop">' +
       '<div class="fl-hleft">' +
         '<div class="fl-hnum">' + esc(f.iata) + '</div>' +
         '<div class="fl-hal">' + esc(f.airline || '') + (f.date ? ' \u00B7 ' + esc(f.date) : '') +
           (f.aircraft && f.aircraft.icao ? ' \u00B7 ' + esc(f.aircraft.icao) : '') +
-          (f.source ? ' \u00B7 ' + esc(f.source) : '') + '</div>' +
+          (f.source ? ' \u00B7 ' + esc(f.source) : '') +
+          (updTxt ? ' \u00B7 ' + esc(updTxt) : '') + '</div>' +
         '<span class="fl-hbadge ' + badge[1] + '">' + esc(badge[0]) + '</span>' +
       '</div>' +
       '<div class="fl-hctrl">' +
@@ -1790,7 +1812,7 @@ function rFlights(){
       '</button>' +
     '</form>' +
     '<div class="fl-hint' + (flState.err ? ' err' : '') + '">' +
-      (flState.err ? esc(flState.err) : 'Tap any flight below to view live map &amp; landing time') +
+      (flState.err ? esc(flState.err) : 'Tap any flight below to view live map & landing time') +
     '</div>' +
   '</div>';
 
@@ -1827,6 +1849,8 @@ function rFlights(){
   h += '</div></div>';
 
   el.innerHTML = h;
+  var flDateEl = $('fl-date');
+  if (flDateEl && !flDateEl.value) flDateEl.value = localYMD();
   bindFlightEvents();
 }
 
@@ -1921,7 +1945,9 @@ function tf(ms){
 }
 
 function rCal(){
-  var el = $('cal'), now = new Date(), cals = D.cals || [];
+  var now = new Date();
+  if (selDay && selDay !== dKey(now) && Date.now() < paused) return;
+  var el = $('cal'), cals = D.cals || [];
   if (!D.gs) { el.innerHTML = '<div class="empty">Loading calendar</div>'; return; }
   var todayKey = dKey(now);
   if (!selDay) selDay = todayKey;
@@ -2109,10 +2135,12 @@ function rNews(){
 }
 
 /* ==================== 6. PHOTOS & SLIDESHOW ==================== */
+var photoRetries = 0;
+
 function rPhoto(){
   var el = $('photo'), P = D.photos || [];
   if (!P.length) {
-    el.innerHTML = '<div class="empty">' + esc(D.photoErr || 'No photos yet (check PHOTO_ALBUM_URL &amp; redeploy Code.gs)') + '</div>';
+    el.innerHTML = '<div class="empty">' + esc(D.photoErr || 'No photos yet (check PHOTO_ALBUM_URL & redeploy Code.gs)') + '</div>';
     return;
   }
   pi = (pi + 1) % P.length;
@@ -2126,9 +2154,18 @@ function rPhoto(){
   for (k = 0; k < us.length; k++) {
     html += '<div class="ph" style="background-image:url(\'' + escAttr(us[k]) + '\')"></div>';
   }
-  im.onload = function(){ el.innerHTML = html; };
+  im.onload = function(){
+    photoRetries = 0;
+    el.innerHTML = html;
+  };
   im.onerror = function(){
-    el.innerHTML = '<div class="empty">Photo blocked by browser:<br><small style="font-size:14px;word-break:break-all">' + esc(us[0]) + '</small></div>';
+    if (P.length > 1 && photoRetries < 3) {
+      photoRetries++;
+      setTimeout(rPhoto, 500);
+      return;
+    }
+    photoRetries = 0;
+    el.innerHTML = '<div class="empty">Photo unavailable (URL expired):<br><small style="font-size:14px;word-break:break-all">' + esc(us[0]) + '</small></div>';
   };
   im.src = us[0];
 }
