@@ -1,4 +1,4 @@
-<!DOCTYPE html> 
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -216,7 +216,7 @@ html,body{height:100%;background:#101722;color:#f2ede4;font-family:-apple-system
 .fl-sempty-t{font-size:13px;font-weight:600;color:#64748b}
 .fl-sempty-s{font-size:11px;color:#475569;margin-top:3px}
 .fl-hero-empty{flex:1;display:block;padding-top:130px;text-align:center;color:#9aa8bd;font-size:18px;line-height:1.5}
-  
+
 /* ==================== CALENDAR ==================== */
 .cal2{display:flex;height:100%}
 .month{flex:1;display:flex;flex-direction:column;min-width:0;margin-right:14px}
@@ -230,9 +230,9 @@ html,body{height:100%;background:#101722;color:#f2ede4;font-family:-apple-system
 .cell.today{background:#213044;box-shadow:inset 0 0 0 2px #e8b04a}
 .cell.sel{background:#283b54;box-shadow:inset 0 0 0 2px #38bdf8;opacity:1}
 .cell.today.sel{box-shadow:inset 0 0 0 2px #38bdf8}
-.dn{display:block;font-size:16px;color:#cfd6e2;margin-bottom:2px}
-.today .dn{color:#e8b04a;font-weight:600}
-.sel .dn{color:#38bdf8;font-weight:600}
+.dnum{display:block;font-size:16px;color:#cfd6e2;margin-bottom:2px}
+.today .dnum{color:#e8b04a;font-weight:600}
+.sel .dnum{color:#38bdf8;font-weight:600}
 .chip{font-size:11.5px;line-height:15px;margin-bottom:2px;padding:0 4px;border-left:3px solid #e8b04a;background:#243349;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side{width:295px;background:#18222f;border-radius:8px;padding:16px 18px;display:flex;flex-direction:column}
 .sd-row{display:flex;justify-content:space-between;align-items:center}
@@ -248,6 +248,16 @@ html,body{height:100%;background:#101722;color:#f2ede4;font-family:-apple-system
 .lg i{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:8px}
 .more{font-size:14px;color:#7f8da3}
 .cell .more{font-size:11.5px}
+.trips{flex-shrink:0;height:240px;display:flex;flex-direction:column;border-top:1px solid #2b3a52;margin-top:6px;padding-top:8px}
+.trips-hd{font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#38bdf8;margin-bottom:4px;flex-shrink:0}
+.trips-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.trip-mo{font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#7f8da3;margin:6px 0 4px}
+.trip{display:flex;align-items:flex-start;background:#243349;border-radius:6px;padding:5px 9px;margin-bottom:4px}
+.trip-dot{display:block;width:8px;height:8px;border-radius:4px;margin:5px 9px 0 0;flex-shrink:0}
+.trip-m{flex:1;min-width:0}
+.trip-t{font-size:13.5px;font-weight:500;color:#f2ede4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip-d{font-size:11.5px;color:#9aa8bd;margin-top:1px}
+.trip-in{font-weight:600;color:#fbbf24;margin-left:4px}
 
 /* ==================== NEWS ==================== */
 .nhd{display:flex;justify-content:space-between;align-items:baseline;height:36px;margin-bottom:10px}
@@ -340,7 +350,7 @@ var CFG = {
   ROTATE: 20,
   STOCK_ROTATE: 8,
   FLIGHT_ROTATE: 8,
-  FLIGHT_POLL_MIN: 5,
+  FLIGHT_POLL_MIN: 15,
   REFRESH: 60
 };
 var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -363,8 +373,8 @@ var flState = {
 var audioCtx = null;
 
 function $(i){ return document.getElementById(i); }
-function esc(s){ return String(s).replace(/&/g,'&').replace(/</g,'<'); }
-function escAttr(s){ return String(s).replace(/&/g,'&').replace(/"/g,'"').replace(/</g,'<'); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function escAttr(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 function pad2(n){ return n < 10 ? '0' + n : String(n); }
 function dKey(d){ return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
 function parseKey(k){ var p = k.split('-'); return new Date(Number(p[0]), Number(p[1]), Number(p[2])); }
@@ -906,7 +916,7 @@ function rWeather(){
     : (d.relative_humidity_2m_mean && d.relative_humidity_2m_mean[wDay] != null ? Math.round(d.relative_humidity_2m_mean[wDay]) + '%' : '\u2014');
 
   h += '<div class="w-box w-cond">' +
-      '<div class="w-bhd"><span>Air & Conditions</span><span>' + (isToday ? 'Now' : DAYS[selDateObj.getDay()].slice(0, 3)) + '</span></div>' +
+      '<div class="w-bhd"><span>Air &amp; Conditions</span><span>' + (isToday ? 'Now' : DAYS[selDateObj.getDay()].slice(0, 3)) + '</span></div>' +
       '<div class="ac-top">' +
         '<div class="ac-col">' +
           '<div class="ac-lbl">Air Quality (US AQI)</div>' +
@@ -1481,7 +1491,7 @@ function buildFlightMapSvg(f){
   if (hasLive) {
     planeLat = lv.lat;
     planeLon = lv.lon;
-        headingDeg = lv.dir != null ? lv.dir : Math.atan2(Number(projX(lon2)) - Number(projX(planeLon)), -(Number(projY(lat2)) - Number(projY(planeLat)))) * 180 / Math.PI;
+    headingDeg = lv.dir != null ? lv.dir : Math.atan2(Number(projX(lon2)) - Number(projX(planeLon)), -(Number(projY(lat2)) - Number(projY(planeLat)))) * 180 / Math.PI;
     var flownPoly = [projX(lon1) + ',' + projY(lat1)];
     for (k = 1; k <= cutIdx; k++) {
       flownPoly.push(projX(pts[k].lon) + ',' + projY(pts[k].lat));
@@ -1599,9 +1609,9 @@ function addOrUpdateFlight(iataIn, dateIn, replaceIdx, forceFresh, silentBg){
     if (!norm) {
       if (!silentBg) {
         flState.err = (res && res.error) ? res.error
-  : (res && typeof res === 'object'
-      ? 'Unexpected reply (keys: ' + Object.keys(res).slice(0, 4).join(', ') + ')'
-      : 'Unable to fetch flight data');
+          : (res && typeof res === 'object'
+              ? 'Unexpected reply (keys: ' + Object.keys(res).slice(0, 4).join(', ') + ')'
+              : 'Unable to fetch flight data');
       }
     } else {
       if (!silentBg) flState.err = '';
@@ -1643,7 +1653,7 @@ function pollTrackedFlights(){
     if (!item) continue;
     var st = String(item.status || '').toLowerCase();
     var depMs = parseIsoMs(item.dep.est || item.dep.sched || '');
-    var soon = isNaN(depMs) || (depMs - Date.now()) < 3 * 3600000;
+    var soon = isNaN(depMs) || (depMs - Date.now()) < 1.5 * 3600000;
     if (st === 'active' || ((st === 'scheduled' || st === 'unknown') && soon)) {
       addOrUpdateFlight(item.iata, item.date, i, false, true);
     }
@@ -1703,8 +1713,8 @@ function rFlights(){
   if (!f) {
     h += '<div class="fl-hero-empty">' +
       (flState.loading
-        ? 'Fetching live flight path & telemetry...'
-        : 'Add up to 5 flights below (e.g. <b>UA1422</b>, <b>DL405</b>, <b>AA100</b>).<br>Tap any saved flight card to highlight its live route & map here.') +
+        ? 'Fetching live flight path &amp; telemetry...'
+        : 'Add up to 5 flights below (e.g. <b>UA1422</b>, <b>DL405</b>, <b>AA100</b>).<br>Tap any saved flight card to highlight its live route &amp; map here.') +
     '</div>';
   } else {
     var dep = f.dep || {}, arr = f.arr || {};
@@ -1780,7 +1790,7 @@ function rFlights(){
       '</button>' +
     '</form>' +
     '<div class="fl-hint' + (flState.err ? ' err' : '') + '">' +
-      (flState.err ? esc(flState.err) : 'Tap any flight below to view live map & landing time') +
+      (flState.err ? esc(flState.err) : 'Tap any flight below to view live map &amp; landing time') +
     '</div>' +
   '</div>';
 
@@ -1966,7 +1976,7 @@ function rCal(){
     }
   }
 
-  h += '</div><div class="lg">';
+  h += '</div>' + tripsHtml() + '<div class="lg">';
   for (var z = 0; z < cals.length && z < 6; z++) h += '<div><i style="background:' + PAL[z] + '"></i>' + esc(cals[z]) + '</div>';
   el.innerHTML = h + '</div></div></div>';
 
@@ -1979,6 +1989,11 @@ function rCal(){
       rCal();
     };
   }
+  var tripList = el.getElementsByClassName('trips-list')[0];
+  if (tripList) {
+    tripList.ontouchstart = function(e){ e.stopPropagation(); paused = Date.now() + 60000; };
+    tripList.ontouchend = function(e){ e.stopPropagation(); };
+  }
   var sideBox = $('cal-side');
   if (sideBox) sideBox.onclick = function(e){ e.stopPropagation(); };
   var tBtn = $('cal-today-btn');
@@ -1988,6 +2003,42 @@ function rCal(){
     paused = Date.now() + 60000;
     rCal();
   };
+}
+
+/* ==================== UPCOMING TRIPS BOX ==================== */
+function tripsHtml(){
+  var groups = (D && D.tripsByMonth) || [], now = Date.now();
+  var d0 = new Date();
+  var today0 = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime();
+  var seen = {}, h = '', n = 0, g, i, t;
+
+  for (g = 0; g < groups.length; g++) {
+    var items = groups[g].items || [], rows = '';
+    for (i = 0; i < items.length; i++) {
+      t = items[i];
+      var key = String(t.t).toLowerCase() + '|' + t.s;
+      if (seen[key] || t.e <= now) continue;
+      seen[key] = true;
+
+      var s = new Date(t.s), en = new Date(t.a ? t.e - 1 : t.e);
+      var sDay = new Date(s.getFullYear(), s.getMonth(), s.getDate()).getTime();
+      var eDay = new Date(en.getFullYear(), en.getMonth(), en.getDate()).getTime();
+      var diff = Math.round((sDay - today0) / 86400000);
+      var sTxt = MON[s.getMonth()].slice(0, 3) + ' ' + s.getDate();
+      var when = eDay > sDay
+        ? sTxt + ' \u2013 ' + (en.getMonth() !== s.getMonth() ? MON[en.getMonth()].slice(0, 3) + ' ' : '') + en.getDate()
+        : sTxt + (t.a ? '' : ' \u00B7 ' + tf(t.s));
+      var inTxt = t.s <= now ? 'now' : (diff <= 0 ? 'today' : (diff === 1 ? 'tomorrow' : 'in ' + diff + 'd'));
+
+      rows += '<div class="trip"><i class="trip-dot" style="background:' + PAL[t.k % 6] + '"></i>' +
+        '<div class="trip-m"><div class="trip-t">' + esc(t.t) + '</div>' +
+        '<div class="trip-d">' + when + '<span class="trip-in">' + inTxt + '</span></div></div></div>';
+      n++;
+    }
+    if (rows) h += '<div class="trip-mo">' + esc(groups[g].label) + '</div>' + rows;
+  }
+  if (!n) h = '<div class="more">No trips in the next 6 months</div>';
+  return '<div class="trips"><div class="trips-hd">Upcoming Trips</div><div class="trips-list">' + h + '</div></div>';
 }
 
 /* ==================== 5. NEWS (OC FILTERED OUT) ==================== */
@@ -2061,7 +2112,7 @@ function rNews(){
 function rPhoto(){
   var el = $('photo'), P = D.photos || [];
   if (!P.length) {
-    el.innerHTML = '<div class="empty">' + esc(D.photoErr || 'No photos yet (check PHOTO_ALBUM_URL & redeploy Code.gs)') + '</div>';
+    el.innerHTML = '<div class="empty">' + esc(D.photoErr || 'No photos yet (check PHOTO_ALBUM_URL &amp; redeploy Code.gs)') + '</div>';
     return;
   }
   pi = (pi + 1) % P.length;
