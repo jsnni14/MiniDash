@@ -1945,7 +1945,7 @@ function rCal(){
       var isT = k === todayKey;
       var isSel = k === selDay;
       var L = on(a, b), show = L.length > 3 ? 2 : L.length;
-      h += '<div class="cell' + (d0.getMonth() !== now.getMonth() ? ' dim' : '') + (isT ? ' today' : '') + (isSel ? ' sel' : '') + '" data-dk="' + k + '"><span class="dn">' + d0.getDate() + '</span>';
+      h += '<div class="cell' + (d0.getMonth() !== now.getMonth() ? ' dim' : '') + (isT ? ' today' : '') + (isSel ? ' sel' : '') + '" data-dk="' + k + '"><span class="dnum">' + d0.getDate() + '</span>';
       for (var j = 0; j < show; j++) h += '<div class="chip" style="border-color:' + PAL[L[j].k % 6] + '">' + esc(L[j].t) + '</div>';
       if (L.length > show) h += '<div class="more">+' + (L.length - show) + ' more</div>';
       h += '</div>';
@@ -2137,8 +2137,8 @@ function render(){
   rWeather(); rStocks(); rFlights(); rNews(); rCal();
 }
 
-var SEQ = ['weather', 'photo', 'stocks', 'photo', 'flights', 'photo', 'news', 'photo', 'cal', 'photo'];
-var RAIL = [['weather', 'Weather'], ['stocks', 'Stocks'], ['flights', 'Flights'], ['news', 'News'], ['cal', 'Calendar'], ['photo', 'Photos']];
+var SEQ = ['weather', 'photo', 'cal', 'photo', 'news', 'photo', 'stocks', 'photo', 'flights', 'photo'];
+var RAIL = [['weather', 'Weather'], ['cal', 'Calendar'], ['news', 'News'], ['stocks', 'Stocks'], ['flights', 'Flights'], ['photo', 'Photos']];
 var seq = 0, paused = 0, wake = 0, night = false, lastMin = -1;
 
 function sky(){
